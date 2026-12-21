@@ -80,9 +80,10 @@ shield, heart, dot.
 
 ## Fonts
 
-The tooltip text uses **Silkscreen** (a pixel font, turned into a Minecraft bitmap font) and item names use
-**Cinzel**. Both are under the SIL Open Font License 1.1; their licenses are in `licenses/`. Set
-`pixelFont = false` to use the Minecraft font instead.
+The tooltip panels are drawn with Java2D at screen resolution (not at the Minecraft GUI scale), using the
+**Silkscreen** and **Cinzel Black** TTF fonts and 12×12 SVG icons from `codex/icons.json`, then uploaded as a
+texture. Both fonts are under the SIL Open Font License 1.1; their licenses are in `licenses/`. The size follows
+the window height (1 design pixel = 1 screen pixel at 1080); `panelScale` in the config sets it by hand.
 
 ## Integrations
 
@@ -117,9 +118,11 @@ por ranura de gema. Se configura en la sección `[slots]` de `config/codextoolti
 
 ## Fuentes
 
-El texto del tooltip usa **Silkscreen** (pixelada, convertida a fuente de Minecraft) y los nombres usan **Cinzel**.
-Las dos tienen licencia SIL Open Font License 1.1; las licencias están en `licenses/`. Con `pixelFont = false`
-se usa la fuente de Minecraft.
+Los paneles del tooltip se dibujan con Java2D a la resolución de la pantalla (no a la escala de la interfaz de
+Minecraft), con las fuentes TTF **Silkscreen** y **Cinzel Black** y los íconos SVG de 12×12 de `codex/icons.json`,
+y se suben como textura. Las dos fuentes tienen licencia SIL Open Font License 1.1; las licencias están en
+`licenses/`. El tamaño sigue al alto de la ventana (a 1080, un píxel del diseño es un píxel de pantalla);
+`panelScale` en la configuración lo fija a mano.
 
 ## Datos para modpacks
 

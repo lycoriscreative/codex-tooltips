@@ -1,119 +1,107 @@
 package dev.lycoriscreative.codextooltips.client;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.joml.Matrix4f;
 
 import dev.lycoriscreative.codextooltips.CodexConfig;
-
-
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Tooltip de un ítem que no es equipo: marco del color de su rareza, nombre, categoría con su rango
- * (si el pack los da) y debajo las líneas de siempre. Shift + rueda si no entra en la pantalla.
+ * Tooltip de un ítem que no es equipo, con el mismo dibujo que el de equipo (PanelArt): marco y colores de su
+ * rareza, nombre en Cinzel, categoría con su rango y debajo las líneas de siempre. Las imágenes de otros mods
+ * (mochilas, comida, mapas) las dibuja Minecraft en su hueco. Shift + rueda si no entra en la pantalla.
  */
 public class ItemPanel implements ClientTooltipComponent {
 
-    static final int PAD = CodexTooltip.PAD;
-    static final int LINE = CodexTooltip.LINE;
-
-
-    private final Font font;
-    private final CodexData.Look look;
-    private final int color;
-    private final int tier;
-    private final Component banner;
-    private final Component name;
-    private final Component subtitle;
-    /** Cada fila es texto (FormattedCharSequence) o una imagen de otro mod (ClientTooltipComponent). */
-    private final List<Object> rows = new ArrayList<>();
-    private final int width;
-    private final int fullHeight;
-    private final int visibleHeight;
     private final ItemStack stack;
+    private final PanelArt.Spec spec = new PanelArt.Spec();
+    private final String key;
+    private final List<ClientTooltipComponent> images = new ArrayList<>();
+    private final float S, k, cssFull, cssVisible;
+    private final int width, visibleHeight, fullHeight;
 
     public ItemPanel(CodexTooltip.ItemComponent comp) {
-        this.font = Minecraft.getInstance().font;
         this.stack = comp.stack();
         CodexData.Look look = comp.rarity();
         CodexData.Info info = comp.info();
-        this.look = look;
-        this.color = look.color();
-        this.tier = look.frame();
-        // la banda con el nombre de la rareza solo desde la segunda: en lo común sería ruido
-        this.banner = "common".equals(look.id()) ? null : Fonts.cinzel(look.name().getString().toUpperCase());
+        PanelArt.Spec s = this.spec;
+        PanelArt.palette(s, look.color());
+        boolean common = "common".equals(look.id());
+        // la franja con el nombre de la rareza solo desde la segunda: en lo común sería ruido
+        s.banner = common ? null : look.name().getString().toUpperCase();
+        s.nameGlow = !common;
+        if (common) s.nameColor = 0xE8E8E8;
         List<FormattedText> lines = comp.lines();
-        this.name = Fonts.cinzel((lines.isEmpty() ? this.stack.getHoverName() : lines.get(0)).getString());
-        MutableComponent sub = Component.empty();
-        boolean any = false;
-        if (info != null && info.category() != null) {
-            sub.append(Component.translatable(info.category()));
-            any = true;
-        }
-        if (info != null && info.rank10() >= 0 && CodexConfig.RANK.get()) {
-            if (any) sub.append(" · ");
-            sub.append(Component.translatable("codextooltips.rank", CodexData.rankText(info)));
-            any = true;
-        }
-        this.subtitle = any ? Fonts.silk(sub) : null;
+        s.name = (lines.isEmpty() ? this.stack.getHoverName() : lines.get(0)).getString();
+        s.namePx = 16;
+        List<String> sub = new ArrayList<>();
+        if (info != null && info.category() != null) sub.add(I18n.get(info.category()));
+        if (info != null && info.rank10() >= 0 && CodexConfig.RANK.get()) sub.add(I18n.get("codextooltips.rank", CodexData.rankText(info)));
+        s.sub = String.join(" · ", sub);
 
-        int maxLeft = CodexTooltip.maxLeftWidth();
-        int widest = 0;
-        List<CodexTooltip.Image> images = comp.images();
+        this.S = GearPanel.screenScale();
+        this.k = this.S / (float) Minecraft.getInstance().getWindow().getGuiScale();
+        List<CodexTooltip.Image> imgs = comp.images();
+        float widest = 0;
         for (int i = 0; i < lines.size(); i++) {
             if (i > 0) {
-                for (FormattedCharSequence seq : this.font.split(Fonts.restyle(lines.get(i), Fonts.SILK), maxLeft)) {
-                    this.rows.add(seq);
-                    widest = Math.max(widest, this.font.width(seq));
-                }
+                FormattedText t = lines.get(i);
+                String str = ChatFormatting.stripFormatting(t.getString());
+                if (str == null) str = "";
+                boolean italic = italic(t);
+                s.rows.add(new PanelArt.Row(null, 0, str, firstColor(t, italic ? 0xA88AC8 : 0xD6D6D6), null, false, false));
+                if (Art.ready()) widest = Math.max(widest, Art.width(str, Art.silk(11)));
             }
-            for (CodexTooltip.Image im : images) {
+            for (CodexTooltip.Image im : imgs) {
                 if (im.afterLine() != i && !(i == 0 && im.afterLine() < 0)) continue;
                 ClientTooltipComponent c = image(im.component());
                 if (c == null) continue;
-                this.rows.add(c);
-                widest = Math.max(widest, c.getWidth(this.font));
+                this.images.add(c);
+                s.rows.add(PanelArt.Row.space(c.getHeight() / this.k));
+                widest = Math.max(widest, c.getWidth(Minecraft.getInstance().font) / this.k);
             }
         }
-        while (!this.rows.isEmpty() && this.rows.get(this.rows.size() - 1) instanceof FormattedCharSequence last && this.font.width(last) == 0)
-            this.rows.remove(this.rows.size() - 1);
+        while (!s.rows.isEmpty() && s.rows.get(s.rows.size() - 1).space() == 0 && s.rows.get(s.rows.size() - 1).text().isBlank())
+            s.rows.remove(s.rows.size() - 1);
 
-        int headW = Math.max(this.font.width(this.name) + 16, this.subtitle == null ? 0 : this.font.width(this.subtitle) + 16);
-        if (this.banner != null) headW = Math.max(headW, (int) (this.font.width(this.banner) * GearPanel.BANNER_SCALE) + 30);
-        this.width = PAD * 2 + Math.max(Math.max(headW, widest), 100);
-
-        int h = PAD + (this.banner != null ? GearPanel.BANNER_H + 1 : 0) + GearPanel.NAME_LINE + (this.subtitle != null ? 9 : 0);
-        if (!this.rows.isEmpty()) h += 6 + this.rowsHeight();
-        this.fullHeight = h + PAD;
-        this.visibleHeight = Math.min(this.fullHeight, Math.max(60, CodexTooltip.maxHeight()));
+        float head = 0;
+        if (Art.ready()) {
+            head = Math.max(Art.width(s.name, Art.cinzel(s.namePx)), Art.width(s.sub, Art.silk(10)));
+            if (s.banner != null) head = Math.max(head, Art.width(s.banner, Art.cinzel(11), 11 * s.bannerLs) + 24);
+        }
+        s.width = Math.max(220, Math.min(420, Math.max(head, widest) + 2 * (PanelArt.PAD_X + PanelArt.BORDER) + 2));
+        this.key = s.key();
+        this.cssFull = (Art.ready() ? PanelArt.measure(s) : 40) + 2 * PanelArt.BORDER;
+        float maxCss = Math.max(60, CodexTooltip.maxHeight()) / this.k;
+        this.cssVisible = Math.min(this.cssFull, maxCss);
+        this.width = (int) Math.ceil(s.width * this.k);
+        this.visibleHeight = (int) Math.ceil(this.cssVisible * this.k);
+        this.fullHeight = (int) Math.ceil(this.cssFull * this.k);
 
         if (!ItemStack.matches(this.stack, CodexTooltip.scrollStack)) {
             CodexTooltip.scrollStack = this.stack.copy();
             CodexTooltip.scroll = 0;
         }
-        CodexTooltip.maxScroll = this.fullHeight - this.visibleHeight;
-        CodexTooltip.scroll = Mth.clamp(CodexTooltip.scroll, 0, Math.max(0, CodexTooltip.maxScroll));
-    }
-
-    private int rowsHeight() {
-        int h = 0;
-        for (Object r : this.rows)
-            h += r instanceof ClientTooltipComponent c ? c.getHeight() : LINE;
-        return h;
+        CodexTooltip.maxScroll = Math.max(0, this.fullHeight - this.visibleHeight);
+        CodexTooltip.scroll = Mth.clamp(CodexTooltip.scroll, 0, CodexTooltip.maxScroll);
     }
 
     /** Lo que dibuja la imagen de otro mod, como lo haría el tooltip de vanilla. null si no se puede. */
@@ -124,6 +112,38 @@ public class ItemPanel implements ClientTooltipComponent {
         catch (Throwable t) {
             return null;
         }
+    }
+
+    private static boolean italic(FormattedText t) {
+        boolean[] any = { false }, all = { true };
+        t.visit((style, str) -> {
+            if (!str.isBlank()) {
+                any[0] = true;
+                if (!style.isItalic()) all[0] = false;
+            }
+            return Optional.empty();
+        }, Style.EMPTY);
+        return any[0] && all[0];
+    }
+
+    private static int firstColor(FormattedText t, int fallback) {
+        int[] out = { -1 };
+        t.visit((style, str) -> {
+            TextColor c = style.getColor();
+            if (c != null && !str.isBlank()) {
+                out[0] = c.getValue();
+                return Optional.of(Boolean.TRUE);
+            }
+            return Optional.empty();
+        }, Style.EMPTY);
+        if (out[0] >= 0) return out[0];
+        String raw = t.getString();
+        int i = raw.indexOf('§');
+        if (i >= 0 && i + 1 < raw.length()) {
+            ChatFormatting f = ChatFormatting.getByCode(raw.charAt(i + 1));
+            if (f != null && f.getColor() != null) return f.getColor();
+        }
+        return fallback;
     }
 
     @Override
@@ -139,73 +159,59 @@ public class ItemPanel implements ClientTooltipComponent {
     @Override
     public void renderText(Font font, int x, int y, Matrix4f matrix, BufferSource buffer) {}
 
+    private static final Map<String, List<PanelArt.Spot>> SPOTS = new LinkedHashMap<>(32, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, List<PanelArt.Spot>> e) {
+            return this.size() > 24;
+        }
+    };
+
     @Override
     public void renderImage(Font font, int x0, int y0, GuiGraphics gfx) {
         CodexTooltip.lastRender = Util.getMillis();
-        int w = this.width, h = this.visibleHeight;
-        int color = Frame.colorOf(this.look);
-        Frame.draw(gfx, x0, y0, w, h, color, this.tier);
+        if (!Art.ready()) return;
+        float S = this.S, visible = this.cssVisible;
+        PanelArt.Spec s = this.spec;
         int max = Math.max(0, CodexTooltip.maxScroll);
-        int off = max > 0 ? CodexTooltip.scroll : 0;
-        gfx.enableScissor(x0 + 2, y0 + 2, x0 + w - 2, y0 + h - 2);
-        int cx = x0 + w / 2;
-        int y = y0 + PAD - off;
-        if (this.banner != null) {
-            int tw = font.width(this.banner);
-            int bw = (int) (tw * GearPanel.BANNER_SCALE) + 20;
-            gfx.fill(cx - bw / 2, y, cx + bw / 2, y + 1, 0xFF000000 | color);
-            gfx.fill(cx - bw / 2, y + GearPanel.BANNER_H - 1, cx + bw / 2, y + GearPanel.BANNER_H, 0xFF000000 | color);
-            gfx.pose().pushPose();
-            gfx.pose().translate(cx - tw * GearPanel.BANNER_SCALE / 2F, y + 2, 0);
-            gfx.pose().scale(GearPanel.BANNER_SCALE, GearPanel.BANNER_SCALE, 1);
-            gfx.drawString(font, this.banner, 0, 0, 0xFF000000 | Frame.lighten(color, 0.55F), false);
-            gfx.pose().popPose();
-            y += GearPanel.BANNER_H + 1;
-        }
-        int nameColor = this.tier <= 0 ? 0xFFFFFFFF : 0xFF000000 | Frame.lighten(color, 0.45F);
-        gfx.drawString(font, this.name, cx - font.width(this.name) / 2, y + 1, nameColor, false);
-        y += GearPanel.NAME_LINE;
-        if (this.subtitle != null) {
-            gfx.drawString(font, this.subtitle, cx - font.width(this.subtitle) / 2, y, 0xFF8F8F8F, false);
-            y += 9;
-        }
-        if (!this.rows.isEmpty()) {
-            for (int i = 0; i < w - 2 * PAD; i++) {
-                float t = 1 - Math.abs(i / (float) (w - 2 * PAD) * 2 - 1);
-                gfx.fill(x0 + PAD + i, y + 2, x0 + PAD + i + 1, y + 3, ((int) (t * 0x88) << 24) | 0xFFFFFF);
-            }
-            y += 6;
-            for (Object r : this.rows) {
-                if (r instanceof ClientTooltipComponent c) {
-                    c.renderText(font, x0 + PAD, y, gfx.pose().last().pose(), gfx.bufferSource());
-                    gfx.flush();
-                    c.renderImage(font, x0 + PAD, y, gfx);
-                    y += c.getHeight();
-                }
-                else {
-                    gfx.drawString(font, (FormattedCharSequence) r, x0 + PAD, y, 0xFFD6D6D6, false);
-                    y += LINE;
-                }
-            }
+        float scrollCss = Math.min((max > 0 ? CodexTooltip.scroll : 0) / this.k, Math.max(0, this.cssFull - visible));
+
+        ArtTex.Tex frame = ArtTex.get("iframe\u0002" + this.key + "\u0002" + S + "\u0002" + visible, () -> PanelArt.frameImage(s, S, visible));
+        String bodyKey = this.key + "\u0002" + S;
+        ArtTex.Tex body = ArtTex.get("ibody\u0002" + bodyKey, () -> {
+            PanelArt.Content c = PanelArt.contentImage(s, S);
+            SPOTS.put(bodyKey, c.spots());
+            return c.image();
+        });
+        List<PanelArt.Spot> spots = SPOTS.computeIfAbsent(bodyKey, kk -> PanelArt.contentImage(s, S).spots());
+
+        double gs = Minecraft.getInstance().getWindow().getGuiScale();
+        gfx.pose().pushPose();
+        gfx.pose().translate(x0, y0, 0);
+        gfx.pose().scale((float) (1 / gs), (float) (1 / gs), 1);
+        int m = Math.round(PanelArt.MARGIN * S), b = Math.round(PanelArt.BORDER * S);
+        ArtTex.blit(gfx, frame, -m, -m, 0, 0, frame.w(), frame.h());
+        int innerW = Math.round((s.width - 2 * PanelArt.BORDER) * S), innerH = Math.round((visible - 2 * PanelArt.BORDER) * S);
+        int sy = Math.min(Math.round(scrollCss * S), Math.max(0, body.h() - 1));
+        ArtTex.blit(gfx, body, b, b, 0, sy, Math.min(innerW, body.w()), Math.min(innerH, body.h() - sy));
+        float maxS = this.cssFull - visible;
+        if (maxS > 0.5F && scrollCss < maxS - 0.5F)
+            gfx.fillGradient(b, Math.round((visible - PanelArt.BORDER - 34) * S), Math.round((s.width - PanelArt.BORDER) * S), Math.round((visible - PanelArt.BORDER) * S), 0x00000000, 0xE0000000);
+        gfx.flush();
+        gfx.pose().popPose();
+
+        // imágenes de otros mods, en su hueco y en la escala de siempre
+        gfx.enableScissor(x0 + 1, y0 + 1, x0 + this.width - 1, y0 + this.visibleHeight - 1);
+        int idx = 0;
+        for (PanelArt.Spot sp : spots) {
+            if (sp.kind() != PanelArt.IMAGE) continue;
+            if (idx >= this.images.size()) break;
+            ClientTooltipComponent c = this.images.get(idx++);
+            int ix = x0 + Math.round((sp.x() + PanelArt.BORDER) * this.k);
+            int iy = y0 + Math.round((sp.y() + PanelArt.BORDER - scrollCss) * this.k);
+            c.renderText(font, ix, iy, gfx.pose().last().pose(), gfx.bufferSource());
+            gfx.flush();
+            c.renderImage(font, ix, iy, gfx);
         }
         gfx.disableScissor();
-        if (max > 0) {
-            if (off > 0) small(gfx, Component.literal("▲"), cx, y0 + 4, 0xCCFFFFFF, true);
-            if (off < max) {
-                gfx.fillGradient(x0 + 2, y0 + h - 26, x0 + w - 2, y0 + h - 3, 0x00000000, 0xE0000000);
-                int bounce = (int) Math.round(Math.sin(Util.getMillis() / 160.0) * 1.5 + 1.5);
-                gfx.drawString(font, "▼", cx - font.width("▼") / 2, y0 + h - 20 + bounce, 0xEEFFFFFF, true);
-                small(gfx, Component.translatable("codextooltips.scroll_hint", Keys.name(Keys.SCROLL)), cx, y0 + h - 10, 0xFFB0B0B0, true);
-            }
-        }
-    }
-
-    private void small(GuiGraphics gfx, Component c, int x, int y, int color, boolean centered) {
-        gfx.pose().pushPose();
-        float w = this.font.width(c) * 0.75F;
-        gfx.pose().translate(centered ? x - w / 2F : x, y, 0);
-        gfx.pose().scale(0.75F, 0.75F, 1);
-        gfx.drawString(this.font, c, 0, 0, color, true);
-        gfx.pose().popPose();
     }
 }

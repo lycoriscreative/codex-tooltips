@@ -177,11 +177,38 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
         return Integer.parseInt(s.startsWith("#") ? s.substring(1) : s, 16) & 0xFFFFFF;
     }
 
+    /** Fuentes TTF e íconos SVG del dibujo de los paneles (PanelArt), desde los recursos del juego. */
+    private static void initArt(ResourceManager rm) {
+        try {
+            Map<String, String> icons = new java.util.LinkedHashMap<>();
+            for (var res : rm.getResourceStack(new ResourceLocation(CodexTooltips.MODID, "codex/icons.json"))) {
+                try (var r = res.openAsReader()) {
+                    com.google.gson.JsonObject o = com.google.gson.JsonParser.parseReader(r).getAsJsonObject();
+                    for (var en : o.entrySet())
+                        icons.put(en.getKey(), en.getValue().getAsString());
+                }
+            }
+            Art.init(path -> {
+                try {
+                    return rm.getResource(new ResourceLocation(CodexTooltips.MODID, path)).orElseThrow().open();
+                }
+                catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }, icons);
+            ArtTex.clear();
+        }
+        catch (Throwable t) {
+            CodexTooltips.LOGGER.error("Codex Tooltips: could not load the panel fonts or icons", t);
+        }
+    }
+
     @Override
     protected void apply(Loaded data, ResourceManager rm, ProfilerFiller profiler) {
         rarities = data.rarities();
         prism = data.prism();
         ItemMask.clear();
+        initArt(rm);
         Map<Item, Info> m = new HashMap<>();
         int missing = 0;
         for (Map.Entry<ResourceLocation, RawInfo> en : data.items().entrySet()) {
