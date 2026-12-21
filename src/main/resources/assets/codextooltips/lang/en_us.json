@@ -41,5 +41,6 @@
     "rarity.codextooltips.mythic": "Mythic",
     "rarity.codextooltips.supreme": "Supreme",
     "rarity.codextooltips.exotic": "Exotic",
-    "rarity.codextooltips.unique": "Unique"
+    "rarity.codextooltips.unique": "Unique",
+    "codextooltips.block": "BLOCK"
 }

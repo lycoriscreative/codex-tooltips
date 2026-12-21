@@ -1,0 +1,19 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "codextooltips:cinzel_black.ttf",
+      "shift": [
+        0,
+        0.5
+      ],
+      "size": 10.0,
+      "oversample": 4.0,
+      "skip": ""
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

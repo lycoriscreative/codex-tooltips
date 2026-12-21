@@ -78,6 +78,12 @@ shield, heart, dot.
 { "mymod:fire_damage": { "icon": "fire", "color": "#FF7A2A", "chip": true } }
 ```
 
+## Fonts
+
+The tooltip text uses **Silkscreen** (a pixel font, turned into a Minecraft bitmap font) and item names use
+**Cinzel**. Both are under the SIL Open Font License 1.1; their licenses are in `licenses/`. Set
+`pixelFont = false` to use the Minecraft font instead.
+
 ## Integrations
 
 - **Apotheosis** (optional): gear categories, affix rarity and socketed gems.
@@ -108,6 +114,12 @@ Las ranuras se pintan según la rareza del ítem, y cada rareza suma algo a la a
 rareza (frame 1-2), marco de 1 píxel (3), contorno del ítem con halo, brillo y destellos (4), esquinas afuera de
 la ranura (5) y una estrella arriba (6). Común queda como en vanilla. El equipo muestra además su rango y un punto
 por ranura de gema. Se configura en la sección `[slots]` de `config/codextooltips-client.toml`.
+
+## Fuentes
+
+El texto del tooltip usa **Silkscreen** (pixelada, convertida a fuente de Minecraft) y los nombres usan **Cinzel**.
+Las dos tienen licencia SIL Open Font License 1.1; las licencias están en `licenses/`. Con `pixelFont = false`
+se usa la fuente de Minecraft.
 
 ## Datos para modpacks
 

@@ -33,10 +33,11 @@ public class ItemPanel implements ClientTooltipComponent {
 
 
     private final Font font;
+    private final CodexData.Look look;
     private final int color;
     private final int tier;
     private final Component banner;
-    private final FormattedText name;
+    private final Component name;
     private final Component subtitle;
     /** Cada fila es texto (FormattedCharSequence) o una imagen de otro mod (ClientTooltipComponent). */
     private final List<Object> rows = new ArrayList<>();
@@ -50,12 +51,13 @@ public class ItemPanel implements ClientTooltipComponent {
         this.stack = comp.stack();
         CodexData.Look look = comp.rarity();
         CodexData.Info info = comp.info();
+        this.look = look;
         this.color = look.color();
         this.tier = look.frame();
         // la banda con el nombre de la rareza solo desde la segunda: en lo común sería ruido
-        this.banner = "common".equals(look.id()) ? null : Component.literal(look.name().getString().toUpperCase());
+        this.banner = "common".equals(look.id()) ? null : Fonts.cinzel(look.name().getString().toUpperCase());
         List<FormattedText> lines = comp.lines();
-        this.name = lines.isEmpty() ? this.stack.getHoverName() : lines.get(0);
+        this.name = Fonts.cinzel((lines.isEmpty() ? this.stack.getHoverName() : lines.get(0)).getString());
         MutableComponent sub = Component.empty();
         boolean any = false;
         if (info != null && info.category() != null) {
@@ -67,14 +69,14 @@ public class ItemPanel implements ClientTooltipComponent {
             sub.append(Component.translatable("codextooltips.rank", CodexData.rankText(info)));
             any = true;
         }
-        this.subtitle = any ? sub : null;
+        this.subtitle = any ? Fonts.silk(sub) : null;
 
         int maxLeft = CodexTooltip.maxLeftWidth();
         int widest = 0;
         List<CodexTooltip.Image> images = comp.images();
         for (int i = 0; i < lines.size(); i++) {
             if (i > 0) {
-                for (FormattedCharSequence seq : this.font.split(lines.get(i), maxLeft)) {
+                for (FormattedCharSequence seq : this.font.split(Fonts.restyle(lines.get(i), Fonts.SILK), maxLeft)) {
                     this.rows.add(seq);
                     widest = Math.max(widest, this.font.width(seq));
                 }
@@ -90,11 +92,11 @@ public class ItemPanel implements ClientTooltipComponent {
         while (!this.rows.isEmpty() && this.rows.get(this.rows.size() - 1) instanceof FormattedCharSequence last && this.font.width(last) == 0)
             this.rows.remove(this.rows.size() - 1);
 
-        int headW = Math.max(this.font.width(this.name) + 16, this.subtitle == null ? 0 : (int) (this.font.width(this.subtitle) * 0.75F) + 16);
-        if (this.banner != null) headW = Math.max(headW, (int) (this.font.width(this.banner) * 0.75F) + 30);
+        int headW = Math.max(this.font.width(this.name) + 16, this.subtitle == null ? 0 : this.font.width(this.subtitle) + 16);
+        if (this.banner != null) headW = Math.max(headW, (int) (this.font.width(this.banner) * 0.6F) + 30);
         this.width = PAD * 2 + Math.max(Math.max(headW, widest), 100);
 
-        int h = PAD + (this.banner != null ? 10 : 0) + 11 + (this.subtitle != null ? 9 : 0);
+        int h = PAD + (this.banner != null ? 10 : 0) + 13 + (this.subtitle != null ? 9 : 0);
         if (!this.rows.isEmpty()) h += 6 + this.rowsHeight();
         this.fullHeight = h + PAD;
         this.visibleHeight = Math.min(this.fullHeight, Math.max(60, CodexTooltip.maxHeight()));
@@ -141,24 +143,30 @@ public class ItemPanel implements ClientTooltipComponent {
     public void renderImage(Font font, int x0, int y0, GuiGraphics gfx) {
         CodexTooltip.lastRender = Util.getMillis();
         int w = this.width, h = this.visibleHeight;
-        Frame.draw(gfx, x0, y0, w, h, this.color, this.tier);
+        int color = Frame.colorOf(this.look);
+        Frame.draw(gfx, x0, y0, w, h, color, this.tier);
         int max = Math.max(0, CodexTooltip.maxScroll);
         int off = max > 0 ? CodexTooltip.scroll : 0;
-        gfx.enableScissor(x0 + 2, y0 + 3, x0 + w - 2, y0 + h - 3);
+        gfx.enableScissor(x0 + 2, y0 + 2, x0 + w - 2, y0 + h - 2);
         int cx = x0 + w / 2;
         int y = y0 + PAD - off;
         if (this.banner != null) {
-            small(gfx, this.banner, cx, y, 0xFF000000 | Frame.lighten(this.color, 0.35F), true);
-            int bw = (int) (font.width(this.banner) * 0.75F) + 16;
-            gfx.fill(cx - bw / 2, y - 2, cx + bw / 2, y - 1, 0xFF000000 | this.color);
-            gfx.fill(cx - bw / 2, y + 7, cx + bw / 2, y + 8, 0xFF000000 | this.color);
+            int tw = font.width(this.banner);
+            int bw = (int) (tw * 0.6F) + 20;
+            gfx.fill(cx - bw / 2, y, cx + bw / 2, y + 1, 0xFF000000 | color);
+            gfx.fill(cx - bw / 2, y + 8, cx + bw / 2, y + 9, 0xFF000000 | color);
+            gfx.pose().pushPose();
+            gfx.pose().translate(cx - tw * 0.6F / 2F, y + 2, 0);
+            gfx.pose().scale(0.6F, 0.6F, 1);
+            gfx.drawString(font, this.banner, 0, 0, 0xFF000000 | Frame.lighten(color, 0.55F), false);
+            gfx.pose().popPose();
             y += 10;
         }
-        FormattedCharSequence nameSeq = net.minecraft.locale.Language.getInstance().getVisualOrder(this.name);
-        gfx.drawString(font, nameSeq, cx - font.width(nameSeq) / 2, y, 0xFFFFFFFF, true);
-        y += 11;
+        int nameColor = this.tier <= 0 ? 0xFFFFFFFF : 0xFF000000 | Frame.lighten(color, 0.45F);
+        gfx.drawString(font, this.name, cx - font.width(this.name) / 2, y + 1, nameColor, false);
+        y += 13;
         if (this.subtitle != null) {
-            small(gfx, this.subtitle, cx, y, 0xFF8F8F8F, true);
+            gfx.drawString(font, this.subtitle, cx - font.width(this.subtitle) / 2, y, 0xFF8F8F8F, false);
             y += 9;
         }
         if (!this.rows.isEmpty()) {
@@ -175,7 +183,7 @@ public class ItemPanel implements ClientTooltipComponent {
                     y += c.getHeight();
                 }
                 else {
-                    gfx.drawString(font, (FormattedCharSequence) r, x0 + PAD, y, 0xFFD6D6D6, true);
+                    gfx.drawString(font, (FormattedCharSequence) r, x0 + PAD, y, 0xFFD6D6D6, false);
                     y += LINE;
                 }
             }
