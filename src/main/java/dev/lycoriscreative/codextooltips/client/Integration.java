@@ -46,6 +46,11 @@ public interface Integration {
     }
 
     /** Líneas del tooltip que no se muestran (marcadores internos de otros mods). */
+    /** Rango del jugador por diez (3.5 = 35), si un mod de rangos lo da; null si este no lo sabe. */
+    default Integer playerRank10() {
+        return null;
+    }
+
     default boolean hideLine(String text) {
         return false;
     }

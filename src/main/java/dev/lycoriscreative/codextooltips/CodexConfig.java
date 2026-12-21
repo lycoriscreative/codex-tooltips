@@ -21,6 +21,7 @@ public final class CodexConfig {
     public static final ForgeConfigSpec.BooleanValue ANIMATIONS;
     public static final ForgeConfigSpec.BooleanValue PIXEL_FONT;
     public static final ForgeConfigSpec.DoubleValue PANEL_SCALE;
+    public static final ForgeConfigSpec.DoubleValue TEST_PLAYER_RANK;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> VANILLA_MODS;
     public static final ForgeConfigSpec.BooleanValue SLOT_BORDERS;
     public static final ForgeConfigSpec.BooleanValue SLOT_GEMS;
@@ -48,6 +49,7 @@ public final class CodexConfig {
         ANIMATIONS = b.comment("Shine, sparkles and bouncing arrows, in tooltips and slots").define("animations", true);
         PIXEL_FONT = b.comment("Pixel font (Silkscreen) for the text and Cinzel for names; false uses the Minecraft font").define("pixelFont", true);
         PANEL_SCALE = b.comment("Screen pixels per design pixel for the tooltip panels; 0 = follow the window height (1.0 at 1080)").defineInRange("panelScale", 0.0, 0.0, 6.0);
+        TEST_PLAYER_RANK = b.comment("For testing the locked notice until a rank mod is linked: the player's rank (e.g. 3.5); -1 = off").defineInRange("testPlayerRank", -1.0, -1.0, 100.0);
         b.pop();
         b.comment("Inventory slots").push("slots");
         SLOT_BORDERS = b.comment("Paint inventory slots by the rarity of their item (common items and blocks without data stay vanilla)").define("borders", true);

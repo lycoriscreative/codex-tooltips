@@ -138,5 +138,109 @@
   "attributeslib:creative_flight": {
     "icon": "wind",
     "color": "#BDF5E6"
+  },
+  "irons_spellbooks:max_mana": {
+    "icon": "mana",
+    "color": "#6A8CFF"
+  },
+  "irons_spellbooks:mana_regen": {
+    "icon": "mana",
+    "color": "#8FB4FF"
+  },
+  "irons_spellbooks:cooldown_reduction": {
+    "icon": "clock",
+    "color": "#8FE3FF"
+  },
+  "irons_spellbooks:spell_power": {
+    "icon": "magic",
+    "color": "#C27BFF"
+  },
+  "irons_spellbooks:spell_resist": {
+    "icon": "resist",
+    "color": "#C27BFF"
+  },
+  "irons_spellbooks:cast_time_reduction": {
+    "icon": "hourglass",
+    "color": "#FFE680"
+  },
+  "irons_spellbooks:summon_damage": {
+    "icon": "summon",
+    "color": "#9FE0A0"
+  },
+  "irons_spellbooks:casting_movespeed": {
+    "icon": "boot",
+    "color": "#BDF5E6"
+  },
+  "irons_spellbooks:fire_spell_power": {
+    "icon": "fire",
+    "color": "#FF7A2A"
+  },
+  "irons_spellbooks:ice_spell_power": {
+    "icon": "ice",
+    "color": "#8FE3FF"
+  },
+  "irons_spellbooks:lightning_spell_power": {
+    "icon": "lightning",
+    "color": "#FFE14A"
+  },
+  "irons_spellbooks:holy_spell_power": {
+    "icon": "light",
+    "color": "#FFF2A8"
+  },
+  "irons_spellbooks:ender_spell_power": {
+    "icon": "ender",
+    "color": "#C98BFF"
+  },
+  "irons_spellbooks:blood_spell_power": {
+    "icon": "blood",
+    "color": "#E0404A"
+  },
+  "irons_spellbooks:evocation_spell_power": {
+    "icon": "evocation",
+    "color": "#D9D9D9"
+  },
+  "irons_spellbooks:nature_spell_power": {
+    "icon": "leaf",
+    "color": "#7DFF5A"
+  },
+  "irons_spellbooks:eldritch_spell_power": {
+    "icon": "eldritch",
+    "color": "#3FD0B0"
+  },
+  "irons_spellbooks:fire_magic_resist": {
+    "icon": "fire",
+    "color": "#FF7A2A"
+  },
+  "irons_spellbooks:ice_magic_resist": {
+    "icon": "ice",
+    "color": "#8FE3FF"
+  },
+  "irons_spellbooks:lightning_magic_resist": {
+    "icon": "lightning",
+    "color": "#FFE14A"
+  },
+  "irons_spellbooks:holy_magic_resist": {
+    "icon": "light",
+    "color": "#FFF2A8"
+  },
+  "irons_spellbooks:ender_magic_resist": {
+    "icon": "ender",
+    "color": "#C98BFF"
+  },
+  "irons_spellbooks:blood_magic_resist": {
+    "icon": "blood",
+    "color": "#E0404A"
+  },
+  "irons_spellbooks:evocation_magic_resist": {
+    "icon": "evocation",
+    "color": "#D9D9D9"
+  },
+  "irons_spellbooks:nature_magic_resist": {
+    "icon": "leaf",
+    "color": "#7DFF5A"
+  },
+  "irons_spellbooks:eldritch_magic_resist": {
+    "icon": "eldritch",
+    "color": "#3FD0B0"
   }
 }

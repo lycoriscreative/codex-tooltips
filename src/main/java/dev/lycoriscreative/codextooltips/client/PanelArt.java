@@ -85,6 +85,9 @@ final class PanelArt {
         float durability = Float.NaN;
         boolean compact;
         boolean nameGlow = true;
+        float bigPx = 26;
+        /** Aviso rojo con candado (equipo de un rango mayor); null si no va. */
+        String lockTitle, lockDetail;
         String gemsLabel = "GEMAS", upgradeLabel = "MEJORA";
         // colores de la rareza
         int[] conic = { 0x888888, 0x222222, 0x888888 };
@@ -99,7 +102,7 @@ final class PanelArt {
             return String.join("\u0001", String.valueOf(this.width), String.valueOf(this.banner), this.name, this.sub, this.chips.toString(),
                 this.big.toString(), this.rows.toString(), String.valueOf(this.set), String.valueOf(this.rightCol), this.gems.toString(),
                 this.stars + "/" + this.maxStars, this.abilities.toString(), String.valueOf(this.lore), String.valueOf(this.modLine),
-                String.valueOf(this.durability), String.valueOf(this.compact) + this.nameGlow, java.util.Arrays.toString(this.conic), this.shadow + "," + this.bg0 + "," + this.bg1 + ","
+                String.valueOf(this.durability), String.valueOf(this.compact) + this.nameGlow + this.bigPx, this.lockTitle + "|" + this.lockDetail, java.util.Arrays.toString(this.conic), this.shadow + "," + this.bg0 + "," + this.bg1 + ","
                     + this.corner + "," + this.line + "," + this.bannerColor + "," + this.nameColor + "," + this.glow + "," + this.loreLine + "," + this.loreColor,
                 this.gemsLabel, this.upgradeLabel);
         }
@@ -296,7 +299,8 @@ final class PanelArt {
         float cw = inner - 2 * PAD_X - (hasDurability(s) ? 6 : 0);
         float cx = inner / 2;
         float y = PAD_T;
-        Font f9 = silk(9), f10 = silk(10), f11 = silk(11), f20 = silk(20);
+        Font f9 = silk(9), f10 = silk(10), f11 = silk(11), f20 = silk(s.bigPx);
+        float bigLh = s.bigPx * 1.1F;
         // brillo que barre, detrás de todo (foto fija; Minecraft lo anima encima)
         // ---- encabezado: franja de rareza, nombre, tipo, cuadros (flex column, gap 2)
         if (s.banner != null) {
@@ -354,7 +358,7 @@ final class PanelArt {
         y -= 2;
         if (s.compact) return compactBody(s, g, y, cx, cw, spots);
         boolean body = !s.big.isEmpty() || !s.rows.isEmpty() || s.set != null || s.rightCol || !s.abilities.isEmpty()
-            || (s.lore != null && !s.lore.isEmpty()) || s.modLine != null;
+            || (s.lore != null && !s.lore.isEmpty()) || s.modLine != null || s.lockTitle != null;
         if (!body) return y + PAD_B;
         y += GAP;
         // divisor: degradado transparente, blanco 0x88, transparente
@@ -376,13 +380,13 @@ final class PanelArt {
                 float vw = Art.width(b.value(), f20);
                 if (g != null) {
                     Art.text(g, b.label(), x, ly, 14.4F, f9, Art.color(0x8A8A8A), 0.9F, false);
-                    Art.text(g, b.value(), x, ly + 14.4F, 22, f20, Art.color(b.color()));
-                    if (b.diff() != null) Art.text(g, b.diff(), x + vw + 4, ly + 14.4F + 6, 16, f10, Art.color(b.diffColor()));
+                    Art.text(g, b.value(), x, ly + 14.4F, bigLh, f20, Art.color(b.color()));
+                    if (b.diff() != null) Art.text(g, b.diff(), x + vw + 4, ly + 14.4F + bigLh - 16, 16, f10, Art.color(b.diffColor()));
                 }
                 float dw = b.diff() == null ? 0 : Art.width(b.diff(), f10) + 4;
                 x += Math.max(Art.width(b.label(), f9, 0.9F), vw + dw) + 14;
             }
-            ly += 14.4F + 22;
+            ly += 14.4F + bigLh;
             anyLeft = true;
         }
         if (!s.rows.isEmpty()) {
@@ -480,8 +484,9 @@ final class PanelArt {
         for (int i = 0; i < s.abilities.size(); i++) {
             Ability a = s.abilities.get(i);
             y += i == 0 ? GAP : 6;
-            List<String> desc = Art.wrap(a.desc(), f10, cw - 2 - 16);
-            float bh = 6 + 17.6F + 3 + desc.size() * 15 + (a.foot() == null ? 0 : 3 + 16) + 6;
+            List<String> desc = a.desc() == null || a.desc().isEmpty() ? List.of() : Art.wrap(a.desc(), f10, cw - 2 - 16);
+            List<String> foot = a.foot() == null || a.foot().isEmpty() ? List.of() : Art.wrap(a.foot(), f10, cw - 2 - 16);
+            float bh = 6 + 17.6F + (desc.isEmpty() ? 0 : 3 + desc.size() * 15) + (foot.isEmpty() ? 0 : 3 + foot.size() * 16) + 6;
             if (g != null) {
                 g.setColor(new Color(255, 255, 255, 8));
                 g.fill(new Rectangle2D.Float(lx, y, cw, bh));
@@ -504,12 +509,17 @@ final class PanelArt {
                     ax += tw + 6;
                 }
                 Art.text(g, a.name(), ax, ay, 17.6F, f11, Art.color(a.color()));
-                ay += 17.6F + 3;
+                ay += 17.6F;
+                if (!desc.isEmpty()) ay += 3;
                 for (String l : desc) {
                     Art.text(g, l, lx + 10, ay, 15, f10, Art.color(0xC9C9C9));
                     ay += 15;
                 }
-                if (a.foot() != null) Art.text(g, a.foot(), lx + 10, ay + 3, 16, f10, Art.color(0x8A8A8A));
+                if (!foot.isEmpty()) ay += 3;
+                for (String l : foot) {
+                    Art.text(g, l, lx + 10, ay, 16, f10, Art.color(0x8A8A8A));
+                    ay += 16;
+                }
             }
             y += bh;
         }
@@ -527,6 +537,31 @@ final class PanelArt {
                 y += 16;
             }
         }
+        if (s.lockTitle != null) {
+            y += GAP;
+            List<String> det = s.lockDetail == null ? List.of() : Art.wrap(s.lockDetail, f10, cw - 20 - 22);
+            List<String> tit = Art.wrap(s.lockTitle, f11, cw - 20 - 22);
+            float bh = 8 + tit.size() * 17.6F + (det.isEmpty() ? 0 : 2 + det.size() * 16) + 8;
+            if (g != null) {
+                g.setColor(Art.color(0x3A0C0C));
+                g.fill(new Rectangle2D.Float(lx, y, cw, bh));
+                g.setColor(Art.color(0xFF5555));
+                g.setStroke(new BasicStroke(1));
+                g.draw(new Rectangle2D.Float(lx + 0.5F, y + 0.5F, cw - 1, bh - 1));
+                lock(g, lx + 10, y + 8 + 2);
+                float ty = y + 8;
+                for (String l : tit) {
+                    Art.text(g, l, lx + 10 + 22, ty, 17.6F, f11, Art.color(0xFF8A8A));
+                    ty += 17.6F;
+                }
+                if (!det.isEmpty()) ty += 2;
+                for (String l : det) {
+                    Art.text(g, l, lx + 10 + 22, ty, 16, f10, Art.color(0xCC9999));
+                    ty += 16;
+                }
+            }
+            y += bh;
+        }
         if (s.modLine != null) {
             y += 6;
             if (g != null) Art.text(g, s.modLine, lx, y, 14.4F, f9, Art.color(0x6F7BFF), 0, true);
@@ -537,7 +572,8 @@ final class PanelArt {
 
     /** Vista mínima (Ctrl): encabezado, números grandes y gemas en fila. */
     private static float compactBody(Spec s, Graphics2D g, float y, float cx, float cw, List<Spot> spots) {
-        Font f9 = silk(9), f20 = silk(20);
+        Font f9 = silk(9), f20 = silk(s.bigPx);
+        float bigLh = s.bigPx * 1.1F;
         if (!s.big.isEmpty()) {
             y += GAP;
             float tot = -14;
@@ -547,11 +583,11 @@ final class PanelArt {
             for (Big b : s.big) {
                 if (g != null) {
                     Art.text(g, b.label(), x, y, 14.4F, f9, Art.color(0x8A8A8A), 0.9F, false);
-                    Art.text(g, b.value(), x, y + 14.4F, 22, f20, Art.color(b.color()));
+                    Art.text(g, b.value(), x, y + 14.4F, bigLh, f20, Art.color(b.color()));
                 }
                 x += Math.max(Art.width(b.label(), f9, 0.9F), Art.width(b.value(), f20)) + 14;
             }
-            y += 14.4F + 22;
+            y += 14.4F + bigLh;
         }
         if (!s.gems.isEmpty()) {
             y += GAP;
@@ -565,6 +601,24 @@ final class PanelArt {
             y += 26;
         }
         return y + PAD_B;
+    }
+
+    /** Candado de la lámina (14×14): cuerpo de 8×6 y arco de 1.5 de grueso. */
+    private static void lock(Graphics2D g, float x, float y) {
+        AffineTransform keep = g.getTransform();
+        g.translate(x, y);
+        g.scale(14 / 12F, 14 / 12F);
+        g.setColor(Art.color(0xFF6B6B));
+        g.fill(new Rectangle2D.Float(2, 5, 8, 6));
+        Path2D p = new Path2D.Float();
+        p.moveTo(4, 5);
+        p.lineTo(4, 3.5F);
+        p.append(new java.awt.geom.Arc2D.Float(4, 1.5F, 4, 4, 180, -180, java.awt.geom.Arc2D.OPEN), true);
+        p.lineTo(8, 5);
+        g.setStroke(new BasicStroke(1.5F));
+        g.draw(p);
+        g.setStroke(new BasicStroke(1));
+        g.setTransform(keep);
     }
 
     /** Hueco de gema de 26×26: rombo de 18 girado 45°, punteado si está vacío; con brillo si tiene gema. */

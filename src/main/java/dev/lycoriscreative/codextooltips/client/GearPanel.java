@@ -132,6 +132,11 @@ public class GearPanel implements ClientTooltipComponent {
                 s.chips.add(new PanelArt.Chip(I18n.get(st.getKey().getDescriptionId()), st.getValue().color()));
             }
         }
+        Integer pr = playerRank10();
+        if (info != null && info.rank10() >= 0 && pr != null && pr < info.rank10()) {
+            s.lockTitle = I18n.get("codextooltips.locked", CodexData.rankText(info), (pr / 10) + "." + (pr % 10));
+            s.lockDetail = I18n.get("codextooltips.locked_detail");
+        }
         CodexData.Lore packLore = CodexData.lore(this.stack);
         if (packLore != null && packLore.set() != null) {
             s.chips.add(new PanelArt.Chip(I18n.get(packLore.set()), Art.lighten(this.look.color(), 0.6F)));
@@ -191,6 +196,8 @@ public class GearPanel implements ClientTooltipComponent {
         List<String> lore = new ArrayList<>();
         if (packLore != null && packLore.text() != null) lore.add("“" + I18n.get(packLore.text()) + "”");
 
+        List<String> otherText = new ArrayList<>();
+        List<Integer> otherColor = new ArrayList<>();
         boolean infiniteDamage = false, infiniteArmor = false;
         String dmgName = I18n.get(Attributes.ATTACK_DAMAGE.getDescriptionId()), armorName = I18n.get(Attributes.ARMOR.getDescriptionId());
         for (int i = 1; i < lines.size(); i++) {
@@ -225,9 +232,10 @@ public class GearPanel implements ClientTooltipComponent {
                 lore.add(trimmed);
                 continue;
             }
-            int col = firstColor(t, 0xD6D6D6);
-            this.row(new PanelArt.Row(null, 0, trimmed, col, null, false, false), ItemStack.EMPTY);
+            otherText.add(trimmed);
+            otherColor.add(firstColor(t, 0xD6D6D6));
         }
+        this.otherLines(otherText, otherColor);
         if (!lore.isEmpty()) s.lore = String.join(" ", lore);
         if (infiniteDamage || infiniteArmor) {
             for (int i = 0; i < this.bigLabel.size(); i++) {
@@ -300,6 +308,48 @@ public class GearPanel implements ClientTooltipComponent {
             }
             CodexTooltip.maxScroll = this.overflow();
             CodexTooltip.scroll = Mth.clamp(CodexTooltip.scroll, 0, Math.max(0, CodexTooltip.maxScroll));
+        }
+    }
+
+    /** Rango del jugador por diez: el de prueba de la configuración, o el que dé un mod de rangos. */
+    static Integer playerRank10() {
+        double test = CodexConfig.TEST_PLAYER_RANK.get();
+        if (test >= 0) return (int) Math.round(test * 10);
+        for (Integration in : Integration.ALL) {
+            Integer r = in.playerRank10();
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    private static final Pattern BRACKETS = Pattern.compile("^\\[(.+)]$");
+
+    /**
+     * Las líneas que quedan, de otros mods. Un hechizo imbuido (Iron's Spells: "Hechizo imbuido:", "[Nombre 5]",
+     * la descripción y sus datos en color) se pasa a una caja de habilidad como en la lámina.
+     */
+    private void otherLines(List<String> text, List<Integer> color) {
+        int n = text.size();
+        for (int i = 0; i < n; i++) {
+            boolean header = text.get(i).endsWith(":") && i + 1 < n && BRACKETS.matcher(text.get(i + 1)).matches();
+            if (!header) {
+                this.row(new PanelArt.Row(null, 0, text.get(i), color.get(i), null, false, false), ItemStack.EMPTY);
+                continue;
+            }
+            var m = BRACKETS.matcher(text.get(i + 1));
+            m.matches();
+            String name = m.group(1);
+            List<String> desc = new ArrayList<>(), data = new ArrayList<>();
+            int j = i + 2;
+            while (j < n && !(text.get(j).endsWith(":") && j + 1 < n && BRACKETS.matcher(text.get(j + 1)).matches())) {
+                int c = color.get(j);
+                boolean plain = c == 0xD6D6D6 || c == 0xFFFFFF || c == 0xAAAAAA || c == 0x555555;
+                if (plain && data.isEmpty()) desc.add(text.get(j));
+                else data.add(text.get(j));
+                j++;
+            }
+            this.spec.abilities.add(new PanelArt.Ability(I18n.get("codextooltips.spell"), null, name, 0x8FB4FF, String.join(" ", desc), String.join(" · ", data)));
+            i = j - 1;
         }
     }
 

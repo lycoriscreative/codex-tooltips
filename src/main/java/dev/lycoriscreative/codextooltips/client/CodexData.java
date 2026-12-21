@@ -80,8 +80,33 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
         return prism.contains(look.id());
     }
 
+    /** El estilo del atributo: el del archivo, o uno adivinado por su nombre (fire, mana, cooldown...). */
     public static AttrStyle style(Attribute a) {
-        return attrs.get(a);
+        AttrStyle s = attrs.get(a);
+        return s != null ? s : GUESSED.computeIfAbsent(a, CodexData::guess);
+    }
+
+    private static final Map<Attribute, AttrStyle> GUESSED = new HashMap<>();
+
+    private static final String[][] GUESS = { { "fire", "fire", "#FF7A2A" }, { "flame", "fire", "#FF7A2A" }, { "ice", "ice", "#8FE3FF" },
+        { "frost", "ice", "#8FE3FF" }, { "lightning", "lightning", "#FFE14A" }, { "thunder", "lightning", "#FFE14A" }, { "poison", "poison", "#7DFF5A" },
+        { "nature", "leaf", "#7DFF5A" }, { "wind", "wind", "#BDF5E6" }, { "holy", "light", "#FFF2A8" }, { "dark", "darkness", "#A07BFF" },
+        { "shadow", "darkness", "#A07BFF" }, { "ender", "ender", "#C98BFF" }, { "blood", "blood", "#E0404A" }, { "eldritch", "eldritch", "#3FD0B0" },
+        { "mana", "mana", "#6A8CFF" }, { "cooldown", "clock", "#8FE3FF" }, { "cast", "hourglass", "#FFE680" }, { "summon", "summon", "#9FE0A0" },
+        { "spell", "magic", "#C27BFF" }, { "magic", "magic", "#C27BFF" }, { "crit", "crit", "#FF9A6B" }, { "attack_speed", "speed", "#FFE680" },
+        { "move", "boot", "#BDF5E6" }, { "speed", "speed", "#FFE680" }, { "health", "heart", "#FF6B6B" }, { "life", "heart", "#FF6B6B" },
+        { "regen", "regen", "#FF8A8A" }, { "heal", "regen", "#FF8A8A" }, { "armor", "shield", "#D9D9D9" }, { "resist", "resist", "#C9C9C9" },
+        { "protection", "resist", "#C9C9C9" }, { "pierce", "pierce", "#FFCF9A" }, { "penetration", "pierce", "#FFCF9A" }, { "reach", "reach", "#BDF5E6" },
+        { "range", "range", "#BDF5E6" }, { "arrow", "bow", "#D9D9D9" }, { "draw", "bow", "#D9D9D9" }, { "damage", "sword", "#D9D9D9" },
+        { "luck", "clover", "#7DFF5A" }, { "experience", "xp", "#7DFF5A" }, { "mining", "pick", "#D9D9D9" }, { "dig", "pick", "#D9D9D9" },
+        { "light", "light", "#FFF2A8" } };
+
+    private static AttrStyle guess(Attribute a) {
+        ResourceLocation id = ForgeRegistries.ATTRIBUTES.getKey(a);
+        String p = id == null ? a.getDescriptionId().toLowerCase() : id.getPath().toLowerCase();
+        for (String[] r : GUESS)
+            if (p.contains(r[0])) return new AttrStyle(r[1], color(r[2]), false);
+        return new AttrStyle("dot", 0xD9D9D9, false);
     }
 
     public static Map<Attribute, AttrStyle> styles() {
@@ -228,6 +253,7 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
             if (attr != null) a.put(attr, en.getValue());
         }
         attrs = a;
+        GUESSED.clear();
         Map<Item, Lore> l = new HashMap<>();
         for (Map.Entry<ResourceLocation, Lore> en : data.lore().entrySet()) {
             if (ForgeRegistries.ITEMS.containsKey(en.getKey())) l.put(ForgeRegistries.ITEMS.getValue(en.getKey()), en.getValue());
