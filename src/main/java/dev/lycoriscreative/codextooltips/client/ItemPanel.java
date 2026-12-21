@@ -19,6 +19,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -37,7 +38,8 @@ public class ItemPanel implements ClientTooltipComponent {
     private final Component banner;
     private final FormattedText name;
     private final Component subtitle;
-    private final List<FormattedCharSequence> rows = new ArrayList<>();
+    /** Cada fila es texto (FormattedCharSequence) o una imagen de otro mod (ClientTooltipComponent). */
+    private final List<Object> rows = new ArrayList<>();
     private final int width;
     private final int fullHeight;
     private final int visibleHeight;
@@ -69,13 +71,23 @@ public class ItemPanel implements ClientTooltipComponent {
 
         int maxLeft = CodexTooltip.maxLeftWidth();
         int widest = 0;
-        for (int i = 1; i < lines.size(); i++) {
-            for (FormattedCharSequence seq : this.font.split(lines.get(i), maxLeft)) {
-                this.rows.add(seq);
-                widest = Math.max(widest, this.font.width(seq));
+        List<CodexTooltip.Image> images = comp.images();
+        for (int i = 0; i < lines.size(); i++) {
+            if (i > 0) {
+                for (FormattedCharSequence seq : this.font.split(lines.get(i), maxLeft)) {
+                    this.rows.add(seq);
+                    widest = Math.max(widest, this.font.width(seq));
+                }
+            }
+            for (CodexTooltip.Image im : images) {
+                if (im.afterLine() != i && !(i == 0 && im.afterLine() < 0)) continue;
+                ClientTooltipComponent c = image(im.component());
+                if (c == null) continue;
+                this.rows.add(c);
+                widest = Math.max(widest, c.getWidth(this.font));
             }
         }
-        while (!this.rows.isEmpty() && this.font.width(this.rows.get(this.rows.size() - 1)) == 0)
+        while (!this.rows.isEmpty() && this.rows.get(this.rows.size() - 1) instanceof FormattedCharSequence last && this.font.width(last) == 0)
             this.rows.remove(this.rows.size() - 1);
 
         int headW = Math.max(this.font.width(this.name) + 16, this.subtitle == null ? 0 : (int) (this.font.width(this.subtitle) * 0.75F) + 16);
@@ -83,7 +95,7 @@ public class ItemPanel implements ClientTooltipComponent {
         this.width = PAD * 2 + Math.max(Math.max(headW, widest), 100);
 
         int h = PAD + (this.banner != null ? 10 : 0) + 11 + (this.subtitle != null ? 9 : 0);
-        if (!this.rows.isEmpty()) h += 6 + this.rows.size() * LINE;
+        if (!this.rows.isEmpty()) h += 6 + this.rowsHeight();
         this.fullHeight = h + PAD;
         this.visibleHeight = Math.min(this.fullHeight, Math.max(60, CodexTooltip.maxHeight()));
 
@@ -93,6 +105,23 @@ public class ItemPanel implements ClientTooltipComponent {
         }
         CodexTooltip.maxScroll = this.fullHeight - this.visibleHeight;
         CodexTooltip.scroll = Mth.clamp(CodexTooltip.scroll, 0, Math.max(0, CodexTooltip.maxScroll));
+    }
+
+    private int rowsHeight() {
+        int h = 0;
+        for (Object r : this.rows)
+            h += r instanceof ClientTooltipComponent c ? c.getHeight() : LINE;
+        return h;
+    }
+
+    /** Lo que dibuja la imagen de otro mod, como lo haría el tooltip de vanilla. null si no se puede. */
+    private static ClientTooltipComponent image(TooltipComponent tc) {
+        try {
+            return ClientTooltipComponent.create(tc);
+        }
+        catch (Throwable t) {
+            return null;
+        }
     }
 
     @Override
@@ -138,9 +167,17 @@ public class ItemPanel implements ClientTooltipComponent {
                 gfx.fill(x0 + PAD + i, y + 2, x0 + PAD + i + 1, y + 3, ((int) (t * 0x88) << 24) | 0xFFFFFF);
             }
             y += 6;
-            for (FormattedCharSequence r : this.rows) {
-                gfx.drawString(font, r, x0 + PAD, y, 0xFFD6D6D6, true);
-                y += LINE;
+            for (Object r : this.rows) {
+                if (r instanceof ClientTooltipComponent c) {
+                    c.renderText(font, x0 + PAD, y, gfx.pose().last().pose(), gfx.bufferSource());
+                    gfx.flush();
+                    c.renderImage(font, x0 + PAD, y, gfx);
+                    y += c.getHeight();
+                }
+                else {
+                    gfx.drawString(font, (FormattedCharSequence) r, x0 + PAD, y, 0xFFD6D6D6, true);
+                    y += LINE;
+                }
             }
         }
         gfx.disableScissor();
