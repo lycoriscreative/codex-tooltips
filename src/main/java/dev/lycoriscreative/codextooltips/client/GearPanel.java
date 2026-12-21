@@ -173,7 +173,8 @@ public class GearPanel implements ClientTooltipComponent {
             CodexData.AttrStyle st = CodexData.style(attr);
             int col = line.startsWith("-") ? 0xFF6B6B : st != null ? st.color() : 0xD9D9D9;
             String icon = st != null ? st.icon() : "dot";
-            this.row(new PanelArt.Row(icon, col, line, col, null, false, true), ItemStack.EMPTY);
+            ResourceLocation aid = ForgeRegistries.ATTRIBUTES.getKey(attr);
+            this.row(core(aid == null ? attr.getDescriptionId() : aid.getPath()) ? G_CORE : G_OTHER_STATS, new PanelArt.Row(icon, col, line, col, null, false, true), ItemStack.EMPTY);
         }
 
         // ---- El resto de las líneas: se quitan las que ya se muestran (atributos, encantamientos, durabilidad)
@@ -252,7 +253,7 @@ public class GearPanel implements ClientTooltipComponent {
             for (Map.Entry<Enchantment, Integer> en : enchants.entrySet()) {
                 boolean curse = en.getKey().isCurse();
                 int col = curse ? 0xFF5555 : 0xFF77FF;
-                this.row(new PanelArt.Row("rune", col, en.getKey().getFullname(en.getValue()).getString(), col, null, false, true), ItemStack.EMPTY);
+                this.row(G_ENCHANT, new PanelArt.Row("rune", col, en.getKey().getFullname(en.getValue()).getString(), col, null, false, true), ItemStack.EMPTY);
             }
         }
 
@@ -275,17 +276,18 @@ public class GearPanel implements ClientTooltipComponent {
                 this.gemItems.add(sk.gem());
                 boolean first = true;
                 for (Component bonus : sk.bonus()) {
-                    this.row(new PanelArt.Row(null, 0, bonus.getString(), firstColor(bonus, 0xD6D6D6), null, first, true), first ? sk.gem() : ItemStack.EMPTY);
+                    this.row(G_GEMS, new PanelArt.Row(null, 0, bonus.getString(), firstColor(bonus, 0xD6D6D6), null, first, true), first ? sk.gem() : ItemStack.EMPTY);
                     first = false;
                 }
                 for (Component sub : sk.substats())
-                    this.row(new PanelArt.Row(null, 0, "· " + sub.getString(), firstColor(sub, 0xB0B0B0), null, false, true), ItemStack.EMPTY);
+                    this.row(G_GEMS, new PanelArt.Row(null, 0, "· " + sub.getString(), firstColor(sub, 0xB0B0B0), null, false, true), ItemStack.EMPTY);
             }
             else {
                 s.gems.add(new PanelArt.Gem(I18n.get("codextooltips.empty_socket"), null, 0, 0, true));
                 this.gemItems.add(ItemStack.EMPTY);
             }
         }
+        this.flushRows();
         s.stars = this.stack.hasTag() ? Mth.clamp(this.stack.getTag().getInt("CodexStars"), 0, MAX_STARS) : 0;
         s.rightCol = !s.gems.isEmpty() || this.tier >= 1;
 
@@ -333,7 +335,7 @@ public class GearPanel implements ClientTooltipComponent {
         for (int i = 0; i < n; i++) {
             boolean header = text.get(i).endsWith(":") && i + 1 < n && BRACKETS.matcher(text.get(i + 1)).matches();
             if (!header) {
-                this.row(new PanelArt.Row(null, 0, text.get(i), color.get(i), null, false, false), ItemStack.EMPTY);
+                this.row(lineGroup(text.get(i)), new PanelArt.Row(null, 0, text.get(i), color.get(i), null, false, false), ItemStack.EMPTY);
                 continue;
             }
             var m = BRACKETS.matcher(text.get(i + 1));
@@ -380,9 +382,44 @@ public class GearPanel implements ClientTooltipComponent {
         }
     }
 
-    private void row(PanelArt.Row r, ItemStack gem) {
-        this.spec.rows.add(r);
-        this.rowGems.add(gem);
+    // Orden de las filas (pedido de Illya): lo que da al tenerla equipada (daño, poder, resistencia, defensa,
+    // vida), las demás stats, lo que suman las gemas, encantamientos, otras líneas del arma, el alcance y
+    // si es de dos manos o larga. Después van las habilidades y al final la historia.
+    static final int G_CORE = 0, G_OTHER_STATS = 1, G_GEMS = 2, G_ENCHANT = 3, G_LINES = 4, G_RANGE = 5, G_HANDS = 6;
+    private final List<List<Object[]>> groups = new ArrayList<>(List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+        new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
+
+    private static final String[] CORE = { "damage", "power", "resist", "armor", "toughness", "protection", "health", "crit", "pierce", "penetration",
+        "absorption", "shield", "lifesteal", "life_steal" };
+
+    private static boolean core(String id) {
+        String p = id.toLowerCase();
+        for (String c : CORE)
+            if (p.contains(c)) return true;
+        return false;
+    }
+
+    private static final Pattern RANGE = Pattern.compile("(?i)rango de ataque|alcance|attack range|reach");
+    private static final Pattern HANDS = Pattern.compile("(?i)dos manos|una mano|two[- ]?hand|one[- ]?hand|arma larga|long weapon|ambas manos|off[- ]?hand");
+
+    private static int lineGroup(String text) {
+        if (HANDS.matcher(text).find()) return G_HANDS;
+        if (RANGE.matcher(text).find()) return G_RANGE;
+        return G_LINES;
+    }
+
+    private void row(int group, PanelArt.Row r, ItemStack gem) {
+        this.groups.get(group).add(new Object[] { r, gem });
+    }
+
+    private void flushRows() {
+        for (List<Object[]> g : this.groups) {
+            for (Object[] o : g) {
+                this.spec.rows.add((PanelArt.Row) o[0]);
+                this.rowGems.add((ItemStack) o[1]);
+            }
+            g.clear();
+        }
     }
 
     // ---------------------------------------------------------------------------------------------
