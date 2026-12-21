@@ -28,6 +28,15 @@
       ]
     },
     {
+      "type": "bitmap",
+      "file": "codextooltips:font/silk_extra.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "∞"
+      ]
+    },
+    {
       "type": "reference",
       "id": "minecraft:default"
     }
