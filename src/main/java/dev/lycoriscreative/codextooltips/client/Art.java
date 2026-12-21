@@ -30,6 +30,10 @@ final class Art {
     static Font silkBase, cinzelBase;
     static final Map<String, Path2D> ICONS = new HashMap<>();
     static final Map<String, Boolean> EVENODD = new HashMap<>();
+    /** Íconos de imagen (PNG en tira vertical de cuadros cuadrados): ruta dentro de assets/codextooltips y primer cuadro. */
+    static final Map<String, String> IMAGE_PATH = new HashMap<>();
+    static final Map<String, BufferedImage> IMAGE_FIRST = new HashMap<>();
+    static final Map<String, Integer> IMAGE_FRAMES = new HashMap<>();
     private static final FontRenderContext FRC = new FontRenderContext(null, true, true);
 
     /** open: abre un archivo de la carpeta assets/codextooltips por su ruta (font/silkscreen.ttf). */
@@ -43,8 +47,23 @@ final class Art {
         }
         ICONS.clear();
         EVENODD.clear();
+        IMAGE_PATH.clear();
+        IMAGE_FIRST.clear();
+        IMAGE_FRAMES.clear();
         icons.forEach((k, v) -> {
             try {
+                if (v.startsWith("png:")) {
+                    // ícono a color estilo gemas: tira de cuadros de 32×32 que Minecraft anima
+                    String path = v.substring(4);
+                    try (InputStream in = open.apply(path)) {
+                        BufferedImage strip = javax.imageio.ImageIO.read(in);
+                        int sz = strip.getWidth();
+                        IMAGE_FIRST.put(k, strip.getSubimage(0, 0, sz, Math.min(sz, strip.getHeight())));
+                        IMAGE_PATH.put(k, path);
+                        IMAGE_FRAMES.put(k, Math.max(1, strip.getHeight() / sz));
+                    }
+                    return;
+                }
                 if (v.startsWith("svg:")) {
                     // un archivo SVG (de un resource pack o del mod), escalado al cuadro de 12×12
                     try (InputStream in = open.apply(v.substring(4))) {
@@ -261,6 +280,24 @@ final class Art {
         g.setColor(c);
         g.fill(p);
         g.setTransform(keep);
+    }
+
+    static boolean isImage(String name) {
+        return name != null && IMAGE_PATH.containsKey(name);
+    }
+
+    /** Primer cuadro de un ícono de imagen (para pruebas fuera del juego); apagado si dim. */
+    static void image(Graphics2D g, String name, float x, float y, float s, boolean dim) {
+        BufferedImage img = IMAGE_FIRST.get(name);
+        if (img == null) return;
+        java.awt.Composite keep = g.getComposite();
+        if (dim) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3F));
+        AffineTransform keepT = g.getTransform();
+        g.translate(x, y);
+        g.scale(s / img.getWidth(), s / img.getHeight());
+        g.drawImage(img, 0, 0, null);
+        g.setTransform(keepT);
+        g.setComposite(keep);
     }
 
     /** Partes una frase en renglones que entran en maxw (por palabras). */

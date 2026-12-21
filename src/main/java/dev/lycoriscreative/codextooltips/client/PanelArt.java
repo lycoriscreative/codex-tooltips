@@ -109,9 +109,31 @@ final class PanelArt {
     }
 
     /** Un ítem que dibuja Minecraft encima: caja en px de CSS relativa a la esquina del panel (sin margen). */
-    static final int GEM = 0, ROW_GEM = 1, IMAGE = 2;
+    static final int GEM = 0, ROW_GEM = 1, IMAGE = 2, ICON = 3;
 
-    record Spot(int index, int kind, float x, float y, float size) {}
+    /** icon y dim solo para ICON: el ícono animado (PNG) que dibuja Minecraft, y si va apagado (estrella vacía). */
+    record Spot(int index, int kind, float x, float y, float size, String icon, boolean dim) {
+        Spot(int index, int kind, float x, float y, float size) {
+            this(index, kind, x, y, size, null, false);
+        }
+    }
+
+    /**
+     * Un ícono de fila. Los de imagen (PNG animados, estilo de las gemas) van como lugar para que Minecraft los
+     * anime; si drawImages, se dibuja el primer cuadro aquí mismo (pruebas fuera del juego).
+     */
+    static boolean drawImages = false;
+
+    private static void icon(Graphics2D g, List<Spot> spots, String name, int color, boolean dim, float x, float y, float size) {
+        if (Art.isImage(name)) {
+            float big = size + 4;
+            float bx = x - 2, by = y - 2;
+            if (spots != null) spots.add(new Spot(-1, ICON, bx, by, big, name, dim));
+            if (g != null && drawImages) Art.image(g, name, bx, by, big, dim);
+            return;
+        }
+        if (g != null) Art.icon(g, name, Art.color(color), x, y, size);
+    }
 
     static final class Result {
         BufferedImage image;
@@ -186,7 +208,7 @@ final class PanelArt {
         g.dispose();
         for (Spot sp : c.spots()) {
             float y = sp.y() + BORDER - scroll;
-            if (y + sp.size() > BORDER && y < h - BORDER) r.spots.add(new Spot(sp.index(), sp.kind(), sp.x() + BORDER, y, sp.size()));
+            if (y + sp.size() > BORDER && y < h - BORDER) r.spots.add(new Spot(sp.index(), sp.kind(), sp.x() + BORDER, y, sp.size(), sp.icon(), sp.dim()));
         }
         r.image = img;
         return r;
@@ -402,10 +424,10 @@ final class PanelArt {
                 List<String> lines = Art.wrap(r.text(), f11, lw - (tx - lx));
                 for (int j = 0; j < lines.size(); j++) {
                     if (g != null) {
-                        if (j == 0 && r.icon() != null) Art.icon(g, r.icon(), Art.color(r.iconColor()), lx, ly + 1.8F, 14);
                         Art.text(g, lines.get(j), tx, ly, 17.6F, f11, Art.color(r.color()));
                         if (j == lines.size() - 1 && r.extra() != null) Art.text(g, r.extra(), tx + Art.width(lines.get(j), f11) + 6, ly, 17.6F, f11, Art.color(0x8A8A8A));
                     }
+                    if (j == 0 && r.icon() != null) icon(g, spots, r.icon(), r.iconColor(), false, lx, ly + 1.8F, 14);
                     if (j == 0 && r.gem()) spots.add(new Spot(i, ROW_GEM, lx, ly + 1.8F, 14));
                     ly += 17.6F + 3;
                 }
@@ -468,7 +490,7 @@ final class PanelArt {
             if (g != null) Art.text(g, s.upgradeLabel, gcx - Art.width(s.upgradeLabel, f9, 0.9F) / 2, gy, 14.4F, f9, Art.color(0x8A8A8A), 0.9F, false);
             gy += 14.4F + GAP;
             for (int i = 0; i < s.maxStars; i++) {
-                if (g != null) Art.icon(g, "star", Art.color(i < s.stars ? 0xFFD75E : 0x3A3A3A), gcx - 8, gy, 16);
+                icon(g, spots, "star", i < s.stars ? 0xFFD75E : 0x3A3A3A, i >= s.stars, gcx - 8, gy, 16);
                 gy += 16 + 3;
             }
             gy -= 3;

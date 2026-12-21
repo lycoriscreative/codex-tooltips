@@ -91,6 +91,12 @@ A value in `codex/icons.json` can point to an SVG file instead of a path: `"fire
 `assets/codextooltips/icons/fire.svg` (a resource pack can add or replace files there). Every filled `<path>` is
 used and scaled to fit; the icon takes the color of its stat, not the file's.
 
+### Color icons
+
+The built-in icons are color pixel art in the style of the gems: `"fire": "png:icons/fire.png"` loads a vertical strip
+of square frames (8 frames of 32×32), shown animated at 150 ms per frame and keeping its own colors. A one-frame PNG
+works too. A plain path or an `svg:` value still gives a single-color icon.
+
 ## Integrations
 
 - **Apotheosis** (optional): gear categories, affix rarity and socketed gems.
@@ -135,6 +141,12 @@ y se suben como textura. Las dos fuentes tienen licencia SIL Open Font License 1
 Un valor de `codex/icons.json` puede apuntar a un archivo SVG en vez de un path: `"fire": "svg:icons/fire.svg"`
 carga `assets/codextooltips/icons/fire.svg` (un resource pack puede agregar o reemplazar archivos ahí). Se usan
 todos los `<path>` rellenos, escalados para que entren; el ícono toma el color de su stat, no el del archivo.
+
+### Íconos a color
+
+Los íconos que trae el mod son pixel art a color en el estilo de las gemas: `"fire": "png:icons/fire.png"` carga una
+tira vertical de cuadros cuadrados (8 cuadros de 32×32), animada a 150 ms por cuadro y con sus propios colores. Un PNG
+de un solo cuadro también sirve. Un path o un valor `svg:` sigue dando un ícono de un solo color.
 
 ## Datos para modpacks
 

@@ -197,6 +197,14 @@ public class ItemPanel implements ClientTooltipComponent {
         if (maxS > 0.5F && scrollCss < maxS - 0.5F)
             gfx.fillGradient(b, Math.round((visible - PanelArt.BORDER - 34) * S), Math.round((s.width - PanelArt.BORDER) * S), Math.round((visible - PanelArt.BORDER) * S), 0x00000000, 0xE0000000);
         gfx.flush();
+        gfx.enableScissor(x0 + 1, y0 + 1, x0 + this.width - 1, y0 + this.visibleHeight - 1);
+        for (PanelArt.Spot sp : spots) {
+            if (sp.kind() != PanelArt.ICON) continue;
+            float iy = sp.y() + PanelArt.BORDER - scrollCss;
+            if (iy + sp.size() < 0 || iy > visible) continue;
+            ArtIcons.draw(gfx, sp.icon(), Math.round((sp.x() + PanelArt.BORDER) * S), Math.round(iy * S), Math.round(sp.size() * S), sp.dim());
+        }
+        gfx.disableScissor();
         gfx.pose().popPose();
 
         // imágenes de otros mods, en su hueco y en la escala de siempre

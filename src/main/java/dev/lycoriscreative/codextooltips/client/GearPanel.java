@@ -597,6 +597,12 @@ public class GearPanel implements ClientTooltipComponent {
         gfx.enableScissor(x0 + 1, y0 + 1, x0 + this.width - 1, y0 + this.visibleHeight - 1);
         for (PanelArt.Spot sp : spots) {
             if (sp.kind() == PanelArt.IMAGE) continue;
+            if (sp.kind() == PanelArt.ICON) {
+                float iy = sp.y() + PanelArt.BORDER - scrollCss;
+                if (iy + sp.size() < 0 || iy > visible) continue;
+                ArtIcons.draw(gfx, sp.icon(), Math.round((sp.x() + PanelArt.BORDER) * S), Math.round(iy * S), Math.round(sp.size() * S), sp.dim());
+                continue;
+            }
             ItemStack it = sp.kind() == PanelArt.ROW_GEM ? this.rowGems.get(sp.index()) : this.gemItems.get(sp.index());
             if (it.isEmpty()) continue;
             float y = sp.y() + PanelArt.BORDER - scrollCss;
