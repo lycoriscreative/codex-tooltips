@@ -413,6 +413,14 @@ public class GearPanel implements ClientTooltipComponent {
     }
 
     private void flushRows() {
+        // el tipo de arma (alcance, dos manos, larga) va en su propia caja, antes de las habilidades
+        List<String> type = new ArrayList<>();
+        for (int gi : new int[] { G_RANGE, G_HANDS }) {
+            for (Object[] o : this.groups.get(gi))
+                type.add(((PanelArt.Row) o[0]).text());
+            this.groups.get(gi).clear();
+        }
+        if (!type.isEmpty()) this.spec.abilities.add(0, new PanelArt.Ability(I18n.get("codextooltips.weapon_type"), null, String.join(" · ", type), 0xC9C9C9, "", ""));
         for (List<Object[]> g : this.groups) {
             for (Object[] o : g) {
                 this.spec.rows.add((PanelArt.Row) o[0]);

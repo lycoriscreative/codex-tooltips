@@ -46,5 +46,6 @@
     "codextooltips.upgrade": "MEJORA",
     "codextooltips.locked": "Bloqueada: pide rango %s, tienes %s",
     "codextooltips.locked_detail": "No hace daño, no da atributos y sus habilidades no se activan.",
-    "codextooltips.spell": "HECHIZO"
+    "codextooltips.spell": "HECHIZO",
+    "codextooltips.weapon_type": "TIPO"
 }

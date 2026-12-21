@@ -85,6 +85,12 @@ The tooltip panels are drawn with Java2D at screen resolution (not at the Minecr
 texture. Both fonts are under the SIL Open Font License 1.1; their licenses are in `licenses/`. The size follows
 the window height (1 design pixel = 1 screen pixel at 1080); `panelScale` in the config sets it by hand.
 
+### Icons from SVG files
+
+A value in `codex/icons.json` can point to an SVG file instead of a path: `"fire": "svg:icons/fire.svg"` loads
+`assets/codextooltips/icons/fire.svg` (a resource pack can add or replace files there). Every filled `<path>` is
+used and scaled to fit; the icon takes the color of its stat, not the file's.
+
 ## Integrations
 
 - **Apotheosis** (optional): gear categories, affix rarity and socketed gems.
@@ -123,6 +129,12 @@ Minecraft), con las fuentes TTF **Silkscreen** y **Cinzel Black** y los íconos 
 y se suben como textura. Las dos fuentes tienen licencia SIL Open Font License 1.1; las licencias están en
 `licenses/`. El tamaño sigue al alto de la ventana (a 1080, un píxel del diseño es un píxel de pantalla);
 `panelScale` en la configuración lo fija a mano.
+
+### Íconos desde archivos SVG
+
+Un valor de `codex/icons.json` puede apuntar a un archivo SVG en vez de un path: `"fire": "svg:icons/fire.svg"`
+carga `assets/codextooltips/icons/fire.svg` (un resource pack puede agregar o reemplazar archivos ahí). Se usan
+todos los `<path>` rellenos, escalados para que entren; el ícono toma el color de su stat, no el del archivo.
 
 ## Datos para modpacks
 

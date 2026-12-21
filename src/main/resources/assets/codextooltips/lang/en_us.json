@@ -46,5 +46,6 @@
     "codextooltips.upgrade": "UPGRADE",
     "codextooltips.locked": "Locked: needs rank %s, you have %s",
     "codextooltips.locked_detail": "It deals no damage, gives no attributes and its abilities stay off.",
-    "codextooltips.spell": "SPELL"
+    "codextooltips.spell": "SPELL",
+    "codextooltips.weapon_type": "TYPE"
 }

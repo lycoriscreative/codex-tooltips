@@ -44,11 +44,62 @@ final class Art {
         ICONS.clear();
         EVENODD.clear();
         icons.forEach((k, v) -> {
-            boolean eo = v.startsWith("evenodd:");
-            Path2D p = SvgPath.parse(eo ? v.substring(8) : v);
-            p.setWindingRule(eo ? Path2D.WIND_EVEN_ODD : Path2D.WIND_NON_ZERO);
-            ICONS.put(k, p);
+            try {
+                if (v.startsWith("svg:")) {
+                    // un archivo SVG (de un resource pack o del mod), escalado al cuadro de 12×12
+                    try (InputStream in = open.apply(v.substring(4))) {
+                        ICONS.put(k, svgFile(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)));
+                    }
+                    return;
+                }
+                boolean eo = v.startsWith("evenodd:");
+                Path2D p = SvgPath.parse(eo ? v.substring(8) : v);
+                p.setWindingRule(eo ? Path2D.WIND_EVEN_ODD : Path2D.WIND_NON_ZERO);
+                ICONS.put(k, p);
+            }
+            catch (Exception e) {
+                // un ícono roto no debe tumbar los demás: queda el punto
+            }
         });
+    }
+
+    private static final java.util.regex.Pattern VIEWBOX = java.util.regex.Pattern.compile("viewBox\\s*=\\s*\"([^\"]+)\"");
+    private static final java.util.regex.Pattern PATH = java.util.regex.Pattern.compile("<path\\b([^>]*)>");
+    private static final java.util.regex.Pattern ATTR_D = java.util.regex.Pattern.compile("\\sd\\s*=\\s*\"([^\"]+)\"");
+
+    /**
+     * Las formas de un archivo SVG: todos sus path (relleno de un color, como los de game-icons.net o Lucide
+     * rellenos), escalados para que su viewBox entre en 12×12. Los colores del archivo no se usan: el ícono toma
+     * el color de la stat.
+     */
+    static Path2D svgFile(String svg) {
+        float vx = 0, vy = 0, vw = 12, vh = 12;
+        java.util.regex.Matcher vb = VIEWBOX.matcher(svg);
+        if (vb.find()) {
+            String[] n = vb.group(1).trim().split("[\\s,]+");
+            vx = Float.parseFloat(n[0]);
+            vy = Float.parseFloat(n[1]);
+            vw = Float.parseFloat(n[2]);
+            vh = Float.parseFloat(n[3]);
+        }
+        Path2D.Double all = new Path2D.Double();
+        java.util.regex.Matcher m = PATH.matcher(svg);
+        boolean evenOdd = false;
+        while (m.find()) {
+            String attrs = m.group(1);
+            if (attrs.contains("fill=\"none\"")) continue;
+            java.util.regex.Matcher d = ATTR_D.matcher(attrs);
+            if (!d.find()) continue;
+            if (attrs.contains("evenodd")) evenOdd = true;
+            all.append(SvgPath.parse(d.group(1)), false);
+        }
+        all.setWindingRule(evenOdd ? Path2D.WIND_EVEN_ODD : Path2D.WIND_NON_ZERO);
+        float sc = 12F / Math.max(vw, vh);
+        AffineTransform t = new AffineTransform();
+        t.scale(sc, sc);
+        t.translate(-vx + (Math.max(vw, vh) - vw) / 2, -vy + (Math.max(vw, vh) - vh) / 2);
+        all.transform(t);
+        return all;
     }
 
     static boolean ready() {
