@@ -42,5 +42,6 @@
     "rarity.codextooltips.supreme": "Suprema",
     "rarity.codextooltips.exotic": "Exótica",
     "rarity.codextooltips.unique": "Única",
-    "codextooltips.block": "BLOQUEO"
+    "codextooltips.block": "BLOQUEO",
+    "codextooltips.upgrade": "MEJORA"
 }

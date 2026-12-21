@@ -31,6 +31,7 @@ import net.minecraftforge.registries.ForgeRegistries;
  * <li>codex/rarities.json: {"rarities":[{"id","name","color","frame"}]}. Mismo id = se reemplaza.</li>
  * <li>codex/items.json: {"rarities":[ids], "categories":[claves de idioma], "items":{"mod:item":[rango x10 o -1, rareza, categoría]}}</li>
  * <li>codex/attributes.json: {"mod:atributo":{"icon":"fire","color":"#FF7A2A","chip":true}}</li>
+ * <li>codex/lore.json: {"items":{"mod:item":{"lore":"clave de idioma de la historia","set":"clave del nombre del set"}}}</li>
  * </ul>
  * Los archivos se leen en orden de prioridad de los packs: el último gana.
  */
@@ -44,10 +45,13 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
     /** Datos de un ítem: rango x10 (-1 si no tiene), rareza y clave de idioma de su categoría. */
     public static record Info(int rank10, Look rarity, String category) {}
 
+    /** Historia del ítem y nombre de su set, como claves de idioma (cualquiera puede ser null). */
+    public static record Lore(String text, String set) {}
+
     /** Estilo de un atributo: ícono, color y si se muestra como chip (daño de un elemento). */
     public static record AttrStyle(String icon, int color, boolean chip) {}
 
-    static record Loaded(Map<String, Look> rarities, java.util.Set<String> prism, Map<ResourceLocation, RawInfo> items, Map<ResourceLocation, AttrStyle> attrs) {}
+    static record Loaded(Map<String, Look> rarities, java.util.Set<String> prism, Map<ResourceLocation, RawInfo> items, Map<ResourceLocation, AttrStyle> attrs, Map<ResourceLocation, Lore> lore) {}
 
     static record RawInfo(int rank10, String rarity, String category) {}
 
@@ -55,11 +59,16 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
     private static java.util.Set<String> prism = java.util.Set.of();
     private static Map<Item, Info> items = Map.of();
     private static Map<Attribute, AttrStyle> attrs = Map.of();
+    private static Map<Item, Lore> lore = Map.of();
 
     private CodexData() {}
 
     public static Info get(ItemStack stack) {
         return stack.isEmpty() ? null : items.get(stack.getItem());
+    }
+
+    public static Lore lore(ItemStack stack) {
+        return stack.isEmpty() ? null : lore.get(stack.getItem());
     }
 
     public static Look rarity(String id) {
@@ -100,6 +109,7 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
         java.util.Set<String> pr = new java.util.HashSet<>();
         Map<ResourceLocation, RawInfo> its = new HashMap<>();
         Map<ResourceLocation, AttrStyle> at = new HashMap<>();
+        Map<ResourceLocation, Lore> lo = new HashMap<>();
         for (Map.Entry<ResourceLocation, List<Resource>> en : rm.listResourceStacks("codex", p -> p.getPath().endsWith(".json")).entrySet()) {
             String file = en.getKey().getPath().substring("codex/".length());
             for (Resource res : en.getValue()) {
@@ -109,6 +119,7 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
                         case "rarities.json" -> readRarities(root, rar, pr);
                         case "items.json" -> readItems(root, its);
                         case "attributes.json" -> readAttrs(root, at);
+                        case "lore.json" -> readLore(root, lo);
                         default -> {}
                     }
                 }
@@ -117,7 +128,7 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
                 }
             }
         }
-        return new Loaded(rar, pr, its, at);
+        return new Loaded(rar, pr, its, at, lo);
     }
 
     private static void readRarities(JsonObject root, Map<String, Look> out, java.util.Set<String> prism) {
@@ -153,6 +164,15 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
         }
     }
 
+    private static void readLore(JsonObject root, Map<ResourceLocation, Lore> out) {
+        for (Map.Entry<String, JsonElement> en : root.getAsJsonObject("items").entrySet()) {
+            ResourceLocation id = ResourceLocation.tryParse(en.getKey());
+            if (id == null || !en.getValue().isJsonObject()) continue;
+            JsonObject o = en.getValue().getAsJsonObject();
+            out.put(id, new Lore(o.has("lore") ? o.get("lore").getAsString() : null, o.has("set") ? o.get("set").getAsString() : null));
+        }
+    }
+
     static int color(String s) {
         return Integer.parseInt(s.startsWith("#") ? s.substring(1) : s, 16) & 0xFFFFFF;
     }
@@ -181,6 +201,11 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
             if (attr != null) a.put(attr, en.getValue());
         }
         attrs = a;
+        Map<Item, Lore> l = new HashMap<>();
+        for (Map.Entry<ResourceLocation, Lore> en : data.lore().entrySet()) {
+            if (ForgeRegistries.ITEMS.containsKey(en.getKey())) l.put(ForgeRegistries.ITEMS.getValue(en.getKey()), en.getValue());
+        }
+        lore = l;
         CodexTooltips.LOGGER.info("Codex Tooltips: {} rarities, {} items, {} attribute styles{}", rarities.size(), m.size(), a.size(),
             missing > 0 ? " (" + missing + " items name an unknown rarity)" : "");
     }

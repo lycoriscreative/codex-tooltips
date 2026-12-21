@@ -1,1 +1,142 @@
-{}
+{
+  "minecraft:generic.attack_speed": {
+    "icon": "speed",
+    "color": "#FFE680"
+  },
+  "minecraft:generic.attack_knockback": {
+    "icon": "sword",
+    "color": "#D9D9D9"
+  },
+  "minecraft:generic.max_health": {
+    "icon": "heart",
+    "color": "#FF6B6B"
+  },
+  "minecraft:generic.movement_speed": {
+    "icon": "boot",
+    "color": "#BDF5E6"
+  },
+  "minecraft:generic.knockback_resistance": {
+    "icon": "shield",
+    "color": "#C9C9C9"
+  },
+  "minecraft:generic.luck": {
+    "icon": "clover",
+    "color": "#7DFF5A"
+  },
+  "minecraft:generic.armor": {
+    "icon": "shield",
+    "color": "#D9D9D9"
+  },
+  "minecraft:generic.armor_toughness": {
+    "icon": "shield",
+    "color": "#FFCF9A"
+  },
+  "minecraft:generic.attack_damage": {
+    "icon": "sword",
+    "color": "#FFFFFF"
+  },
+  "forge:entity_reach": {
+    "icon": "reach",
+    "color": "#9FD3FF"
+  },
+  "forge:block_reach": {
+    "icon": "reach",
+    "color": "#9FD3FF"
+  },
+  "forge:swim_speed": {
+    "icon": "wind",
+    "color": "#6AD1FF"
+  },
+  "forge:step_height_addition": {
+    "icon": "boot",
+    "color": "#BDF5E6"
+  },
+  "forge:entity_gravity": {
+    "icon": "dot",
+    "color": "#B0B0B0"
+  },
+  "attributeslib:crit_chance": {
+    "icon": "crit",
+    "color": "#FF9A6B"
+  },
+  "attributeslib:crit_damage": {
+    "icon": "crit",
+    "color": "#FF9A6B"
+  },
+  "attributeslib:armor_pierce": {
+    "icon": "sword",
+    "color": "#FFB347"
+  },
+  "attributeslib:armor_shred": {
+    "icon": "sword",
+    "color": "#FFB347"
+  },
+  "attributeslib:prot_pierce": {
+    "icon": "rune",
+    "color": "#C9A0FF"
+  },
+  "attributeslib:prot_shred": {
+    "icon": "rune",
+    "color": "#C9A0FF"
+  },
+  "attributeslib:life_steal": {
+    "icon": "heart",
+    "color": "#FF4A6A"
+  },
+  "attributeslib:overheal": {
+    "icon": "heart",
+    "color": "#FFD0D0"
+  },
+  "attributeslib:ghost_health": {
+    "icon": "heart",
+    "color": "#C0F0FF"
+  },
+  "attributeslib:healing_received": {
+    "icon": "heart",
+    "color": "#7DFF5A"
+  },
+  "attributeslib:mining_speed": {
+    "icon": "pick",
+    "color": "#9FFFE0"
+  },
+  "attributeslib:arrow_damage": {
+    "icon": "bow",
+    "color": "#E0C080"
+  },
+  "attributeslib:arrow_velocity": {
+    "icon": "bow",
+    "color": "#E0C080"
+  },
+  "attributeslib:draw_speed": {
+    "icon": "bow",
+    "color": "#E0C080"
+  },
+  "attributeslib:dodge_chance": {
+    "icon": "wind",
+    "color": "#BDF5E6"
+  },
+  "attributeslib:fire_damage": {
+    "icon": "fire",
+    "color": "#FF7A2A"
+  },
+  "attributeslib:cold_damage": {
+    "icon": "ice",
+    "color": "#8FE3FF"
+  },
+  "attributeslib:current_hp_damage": {
+    "icon": "crit",
+    "color": "#FF6B6B"
+  },
+  "attributeslib:experience_gained": {
+    "icon": "star",
+    "color": "#B4FF5A"
+  },
+  "attributeslib:elytra_flight": {
+    "icon": "wind",
+    "color": "#BDF5E6"
+  },
+  "attributeslib:creative_flight": {
+    "icon": "wind",
+    "color": "#BDF5E6"
+  }
+}

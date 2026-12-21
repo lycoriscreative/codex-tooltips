@@ -60,7 +60,13 @@ public class GearPanel implements ClientTooltipComponent {
 
     private static final UUID BASE_DAMAGE = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
     private static final UUID BASE_SPEED = UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3");
-    private static final Pattern NUMBER_START = Pattern.compile("^\\s*[+\\-−]?\\s*[\\d.,]+.*");
+    private static final Pattern DIGIT = Pattern.compile("\\d");
+    private static final Pattern INFINITE = Pattern.compile("(?i)infinit|∞");
+    private boolean infiniteDamage, infiniteArmor;
+    /** Estrellas de mejora (0 a 5), del NBT CodexStars; la columna derecha las muestra en todo equipo que no es común. */
+    private int stars;
+    private boolean rightCol;
+    static final int MAX_STARS = 5;
 
     private final ItemStack stack;
     private final Font font;
@@ -144,6 +150,12 @@ public class GearPanel implements ClientTooltipComponent {
             }
         }
 
+        // historia y set que da el pack (codex/lore.json)
+        CodexData.Lore packLore = CodexData.lore(this.stack);
+        if (packLore != null && packLore.set() != null) {
+            this.chips.add(new Chip(Fonts.silk(Component.translatable(packLore.set())), Frame.lighten(this.look.color(), 0.6F), null));
+        }
+
         // ---- Números grandes
         Set<Attribute> inBig = new HashSet<>();
         Attribute critAttr = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation("attributeslib", "crit_damage"));
@@ -202,13 +214,32 @@ public class GearPanel implements ClientTooltipComponent {
         Set<String> modNames = new HashSet<>();
         ModList.get().getMods().forEach(m -> modNames.add(m.getDisplayName()));
         int loreColor = Frame.mix(Frame.lighten(this.look.color(), 0.35F), 0x9A9A9A, 0.45F);
+        if (packLore != null && packLore.text() != null) {
+            Component l = Fonts.silk("“" + I18n.get(packLore.text()) + "”").withStyle(st -> st.withColor(loreColor).withItalic(true));
+            this.lore.addAll(this.font.split(l, maxLeft + GEM_COL));
+        }
 
+        String dmgName = I18n.get(Attributes.ATTACK_DAMAGE.getDescriptionId()), armorName = I18n.get(Attributes.ARMOR.getDescriptionId());
         for (int i = 1; i < lines.size(); i++) {
             FormattedText t = lines.get(i);
-            String s = t.getString();
+            // sin los códigos de formato (§) que algunos mods meten en el texto
+            String s = ChatFormatting.stripFormatting(t.getString());
+            if (s == null) s = "";
             String trimmed = s.trim();
             if (trimmed.isEmpty() || skipExact.contains(s) || skipExact.contains(trimmed)) continue;
-            if (NUMBER_START.matcher(s).matches() && attrNames.stream().anyMatch(s::contains)) continue;
+            // daño o armadura infinitos que el mod escribe aparte (Re-Avaritia): van a los números grandes
+            if (INFINITE.matcher(trimmed).find()) {
+                if (trimmed.contains(dmgName) || trimmed.contains("Attack Damage")) {
+                    this.infiniteDamage = true;
+                    continue;
+                }
+                if (trimmed.contains(armorName) || trimmed.endsWith("Armor")) {
+                    this.infiniteArmor = true;
+                    continue;
+                }
+            }
+            // líneas de atributos que ya están en las stats: "+4 Velocidad de ataque" o "Velocidad de ataque: 4"
+            if (DIGIT.matcher(s).find() && attrNames.stream().anyMatch(s::contains)) continue;
             boolean hidden = false;
             for (Integration in : Integration.ALL)
                 hidden |= in.hideLine(s);
@@ -217,13 +248,22 @@ public class GearPanel implements ClientTooltipComponent {
                 this.modLine.addAll(this.font.split(Fonts.silk(trimmed).withStyle(ChatFormatting.ITALIC), maxLeft));
                 continue;
             }
-            if (italic(t)) {
+            if (italic(t) || t.getString().startsWith("§o") || t.getString().matches("^(§.)*§o.*")) {
                 this.lore.addAll(this.font.split(Fonts.silk(trimmed).withStyle(st -> st.withColor(loreColor).withItalic(true)), maxLeft + GEM_COL));
                 continue;
             }
             for (FormattedCharSequence seq : this.font.split(Fonts.restyle(t, Fonts.SILK), maxLeft)) {
                 this.rows.add(new Row(seq, null, 0, null, false));
                 widest = Math.max(widest, this.font.width(seq));
+            }
+        }
+
+        if (this.infiniteDamage || this.infiniteArmor) {
+            for (int bi = 0; bi < this.big.size(); bi++) {
+                Big b = this.big.get(bi);
+                boolean dmg = b.label().equals(I18n.get("codextooltips.damage")) || b.label().equals(I18n.get("codextooltips.crit"));
+                boolean arm = b.label().equals(I18n.get("codextooltips.armor")) || b.label().equals(I18n.get("codextooltips.toughness"));
+                if ((dmg && this.infiniteDamage) || (arm && this.infiniteArmor)) this.big.set(bi, new Big(b.label(), "∞", b.color(), Double.POSITIVE_INFINITY));
             }
         }
 
@@ -282,6 +322,9 @@ public class GearPanel implements ClientTooltipComponent {
             }
         }
 
+        this.stars = this.stack.hasTag() ? Mth.clamp(this.stack.getTag().getInt("CodexStars"), 0, MAX_STARS) : 0;
+        this.rightCol = !this.gems.isEmpty() || this.tier >= 1;
+
         // ---- Medidas (las mismas cuentas que el dibujo)
         int bigW = 0;
         for (Big b : this.big)
@@ -293,7 +336,7 @@ public class GearPanel implements ClientTooltipComponent {
         for (FormattedCharSequence l : this.lore)
             loreW = Math.max(loreW, this.font.width(l));
         this.leftWidth = Math.max(Math.max(widest, bigW), 120);
-        int bodyW = Math.max(this.leftWidth + (this.gems.isEmpty() ? 0 : 10 + GEM_COL), loreW) + DUR_W;
+        int bodyW = Math.max(this.leftWidth + (this.rightCol ? 10 + GEM_COL : 0), loreW) + DUR_W;
         int headW = Math.max(Math.max((int) (nameW * this.nameScale) + 16, chipsW + 8), this.font.width(this.subtitle) + 8);
         if (this.banner != null) headW = Math.max(headW, (int) (this.font.width(this.banner) * 0.6F) + 30);
         this.width = PAD * 2 + Math.max(bodyW, headW);
@@ -311,6 +354,7 @@ public class GearPanel implements ClientTooltipComponent {
             for (GemCell g : this.gems)
                 right += g.height();
         }
+        if (this.rightCol) right += 11 + MAX_STARS * 9;
         this.bodyHeight = Math.max(left, right);
         int foot = 0;
         if (!this.lore.isEmpty()) foot += 8 + this.lore.size() * LINE;
@@ -593,14 +637,16 @@ public class GearPanel implements ClientTooltipComponent {
             ly += LINE;
         }
 
-        // columna derecha: gemas
-        if (!this.gems.isEmpty()) {
+        // columna derecha: gemas y estrellas de mejora
+        if (this.rightCol) {
             int gx = x0 + PAD + this.leftWidth + 10;
             int gy = y;
             int gc = gx + GEM_COL / 2;
             gfx.fill(gx - 5, y, gx - 4, y + this.bodyHeight, 0x1AFFFFFF);
-            this.center(gfx, Fonts.silk(Component.translatable("codextooltips.gems")), gc, gy, 0xFF8A8A8A);
-            gy += 11;
+            if (!this.gems.isEmpty()) {
+                this.center(gfx, Fonts.silk(Component.translatable("codextooltips.gems")), gc, gy, 0xFF8A8A8A);
+                gy += 11;
+            }
             for (GemCell g : this.gems) {
                 int icx = gc - 8;
                 if (!g.socket().isEmpty()) {
@@ -619,6 +665,12 @@ public class GearPanel implements ClientTooltipComponent {
                     gfx.drawString(this.font, g.quality(), gc - this.font.width(g.quality()) / 2, ty, 0xFFFFFFFF, false);
                 }
                 gy += g.height();
+            }
+            this.center(gfx, Fonts.silk(Component.translatable("codextooltips.upgrade")), gc, gy, 0xFF8A8A8A);
+            gy += 11;
+            for (int i = 0; i < MAX_STARS; i++) {
+                Icons.draw(gfx, "star", i < this.stars ? 0xFFD75E : 0x3A3A3A, gc - 4, gy);
+                gy += 9;
             }
         }
 
