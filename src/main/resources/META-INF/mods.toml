@@ -1,0 +1,38 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+issueTrackerURL="https://github.com/lycoriscreative/codex-tooltips/issues"
+
+[[mods]]
+modId="${modid}"
+version="${version}"
+displayName="${modName}"
+authors="${author}"
+displayURL="https://github.com/lycoriscreative/codex-tooltips"
+description='''
+Tooltips with rarity frames, rank, big numbers, socketed gems, durability and side-by-side comparison.
+Every pack can set its own rarities, ranks and categories with data files.
+'''
+# solo cliente: no hace falta en el servidor
+displayTest="IGNORE_ALL_VERSION"
+
+[[dependencies.${modid}]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.${modid}]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.${modid}]]
+    modId="apotheosis"
+    mandatory=false
+    versionRange="[7.4,)"
+    ordering="AFTER"
+    side="CLIENT"

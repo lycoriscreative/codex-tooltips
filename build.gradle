@@ -1,0 +1,48 @@
+plugins {
+    id 'idea'
+    id 'eclipse'
+    id 'net.neoforged.gradle' version '[6.0.18, 6.2)'
+    id 'org.parchmentmc.librarian.forgegradle' version '1.+'
+}
+
+group = project.modGroup
+version = "${mcVersion}-${project.version}"
+base { archivesName = 'CodexTooltips' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(project.javaVersion)
+
+minecraft {
+    mappings channel: 'parchment', version: project.parchmentVersion
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            mods { "${modid}" { source sourceSets.main } }
+        }
+        client {}
+    }
+}
+
+repositories {
+    maven {
+        url 'https://maven.shadowsoffire.dev/releases'
+        content { includeGroup 'dev.shadowsoffire' }
+    }
+}
+
+dependencies {
+    minecraft "net.neoforged:forge:${mcVersion}-${forgeVersion}"
+    // Apotheosis es opcional: solo se usa si está instalado (gemas, rareza de afijos)
+    compileOnly fg.deobf("dev.shadowsoffire:Apotheosis:${mcVersion}-${apotheosisVersion}") { transitive = false }
+    compileOnly fg.deobf("dev.shadowsoffire:Placebo:${mcVersion}-${placeboVersion}") { transitive = false }
+    compileOnly fg.deobf("dev.shadowsoffire:ApothicAttributes:${mcVersion}-${attributeslibVersion}") { transitive = false }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def props = [modid: modid, modName: modName, version: project.version, author: author, mcVersion: mcVersion, forgeVersion: forgeVersion]
+    inputs.properties props
+    filesMatching('META-INF/mods.toml') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

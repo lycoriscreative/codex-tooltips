@@ -1,0 +1,58 @@
+{
+  "rarities": [
+    {
+      "id": "common",
+      "name": "rarity.codextooltips.common",
+      "color": "#B8B8B8",
+      "frame": 0
+    },
+    {
+      "id": "uncommon",
+      "name": "rarity.codextooltips.uncommon",
+      "color": "#55FF55",
+      "frame": 1
+    },
+    {
+      "id": "rare",
+      "name": "rarity.codextooltips.rare",
+      "color": "#6AA8FF",
+      "frame": 2
+    },
+    {
+      "id": "epic",
+      "name": "rarity.codextooltips.epic",
+      "color": "#C27BFF",
+      "frame": 3
+    },
+    {
+      "id": "legendary",
+      "name": "rarity.codextooltips.legendary",
+      "color": "#FFAA00",
+      "frame": 4
+    },
+    {
+      "id": "mythic",
+      "name": "rarity.codextooltips.mythic",
+      "color": "#FF5555",
+      "frame": 5
+    },
+    {
+      "id": "supreme",
+      "name": "rarity.codextooltips.supreme",
+      "color": "#9FF4FF",
+      "frame": 6
+    },
+    {
+      "id": "exotic",
+      "name": "rarity.codextooltips.exotic",
+      "color": "#FF7AE6",
+      "frame": 5
+    },
+    {
+      "id": "unique",
+      "name": "rarity.codextooltips.unique",
+      "color": "#FFD700",
+      "frame": 6
+    }
+  ]
+}
