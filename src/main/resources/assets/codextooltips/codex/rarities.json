@@ -46,7 +46,8 @@
       "id": "exotic",
       "name": "rarity.codextooltips.exotic",
       "color": "#FF7AE6",
-      "frame": 5
+      "frame": 5,
+      "prism": true
     },
     {
       "id": "unique",

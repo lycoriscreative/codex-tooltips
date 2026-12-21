@@ -21,6 +21,7 @@ public final class CodexClient {
         mod.addListener(CodexClient::setup);
         MinecraftForge.EVENT_BUS.register(CodexTooltip.class);
         MinecraftForge.EVENT_BUS.register(Compare.class);
+        MinecraftForge.EVENT_BUS.register(SlotBorders.class);
     }
 
     private static void setup(FMLClientSetupEvent e) {

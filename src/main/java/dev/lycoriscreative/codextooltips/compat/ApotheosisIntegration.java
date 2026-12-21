@@ -83,6 +83,17 @@ public class ApotheosisIntegration implements Integration {
         return out;
     }
 
+    @Override
+    public int[] socketCount(ItemStack stack) {
+        int n = SocketHelper.getSockets(stack);
+        if (n <= 0) return null;
+        int filled = 0;
+        for (GemInstance inst : SocketHelper.getGems(stack)) {
+            if (inst != null && inst.isValid()) filled++;
+        }
+        return new int[] { n, Math.min(n, filled) };
+    }
+
     @SuppressWarnings("unchecked")
     private List<Component> substats(ItemStack gem) {
         if (this.substats == null) return List.of();

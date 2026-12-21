@@ -25,13 +25,29 @@ All keys can be changed in Options › Controls › Codex Tooltips. The on-scree
 - Items from mods listed in `vanillaMods` keep the vanilla tooltip.
 - If another mod draws an image in the tooltip (a backpack's contents, a map), that tooltip is left alone.
 
+## Inventory slots
+
+Slots are painted by the rarity of their item, and each rarity adds something to the one before it:
+
+| frame | What the slot gets |
+|---|---|
+| 0 | Nothing, it looks vanilla |
+| 1-2 | Background in the rarity color, stronger at the bottom |
+| 3 | A 1 px frame |
+| 4 | An outline around the item with a glow, a shine and sparkles |
+| 5 | Corner pieces outside the slot |
+| 6 | A star on top |
+
+A rarity with `"prism": true` cycles through colors. Gear also shows its rank and a dot per gem socket.
+In `config/codextooltips-client.toml`, under `[slots]`: `borders`, `gems` and `rank` (`ALL`, `GEAR` or `NONE`).
+
 ## Data for modpacks
 
 Any resource pack or mod can add these files under `assets/<namespace>/codex/`. When two packs give the same
 file, the one loaded last wins.
 
 **rarities.json**: the rarities and how their frame looks. `frame` goes from 0 (plain) to 6: 4 adds a shine,
-5 corner pieces, 6 a star on top.
+5 corner pieces, 6 a star on top. `"prism": true` makes the color cycle.
 
 ```json
 { "rarities": [ { "id": "mythic", "name": "rarity.mypack.mythic", "color": "#FF5555", "frame": 5 } ] }
@@ -85,6 +101,13 @@ Todas las teclas se cambian en Opciones › Controles › Codex Tooltips. Los av
 | **Alt** sobre un ítem | Lo guarda; **Alt** sobre otro muestra los dos lado a lado. La rueda sobre cada uno lo desplaza |
 | **Esc** | Sale de la comparación (cerrar el inventario también) |
 | **Ctrl + Alt** | Muestra el tooltip original |
+
+## Ranuras del inventario
+
+Las ranuras se pintan según la rareza del ítem, y cada rareza suma algo a la anterior: fondo del color de la
+rareza (frame 1-2), marco de 1 píxel (3), contorno del ítem con halo, brillo y destellos (4), esquinas afuera de
+la ranura (5) y una estrella arriba (6). Común queda como en vanilla. El equipo muestra además su rango y un punto
+por ranura de gema. Se configura en la sección `[slots]` de `config/codextooltips-client.toml`.
 
 ## Datos para modpacks
 

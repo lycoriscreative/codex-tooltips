@@ -47,11 +47,12 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
     /** Estilo de un atributo: ícono, color y si se muestra como chip (daño de un elemento). */
     public static record AttrStyle(String icon, int color, boolean chip) {}
 
-    static record Loaded(Map<String, Look> rarities, Map<ResourceLocation, RawInfo> items, Map<ResourceLocation, AttrStyle> attrs) {}
+    static record Loaded(Map<String, Look> rarities, java.util.Set<String> prism, Map<ResourceLocation, RawInfo> items, Map<ResourceLocation, AttrStyle> attrs) {}
 
     static record RawInfo(int rank10, String rarity, String category) {}
 
     private static Map<String, Look> rarities = Map.of();
+    private static java.util.Set<String> prism = java.util.Set.of();
     private static Map<Item, Info> items = Map.of();
     private static Map<Attribute, AttrStyle> attrs = Map.of();
 
@@ -63,6 +64,11 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
 
     public static Look rarity(String id) {
         return rarities.get(id);
+    }
+
+    /** La rareza cambia de color con el tiempo ("prism": true en rarities.json). */
+    public static boolean prism(Look look) {
+        return prism.contains(look.id());
     }
 
     public static AttrStyle style(Attribute a) {
@@ -91,6 +97,7 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
     @Override
     protected Loaded prepare(ResourceManager rm, ProfilerFiller profiler) {
         Map<String, Look> rar = new LinkedHashMap<>();
+        java.util.Set<String> pr = new java.util.HashSet<>();
         Map<ResourceLocation, RawInfo> its = new HashMap<>();
         Map<ResourceLocation, AttrStyle> at = new HashMap<>();
         for (Map.Entry<ResourceLocation, List<Resource>> en : rm.listResourceStacks("codex", p -> p.getPath().endsWith(".json")).entrySet()) {
@@ -99,7 +106,7 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
                 try (Reader r = res.openAsReader()) {
                     JsonObject root = JsonParser.parseReader(r).getAsJsonObject();
                     switch (file) {
-                        case "rarities.json" -> readRarities(root, rar);
+                        case "rarities.json" -> readRarities(root, rar, pr);
                         case "items.json" -> readItems(root, its);
                         case "attributes.json" -> readAttrs(root, at);
                         default -> {}
@@ -110,15 +117,17 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
                 }
             }
         }
-        return new Loaded(rar, its, at);
+        return new Loaded(rar, pr, its, at);
     }
 
-    private static void readRarities(JsonObject root, Map<String, Look> out) {
+    private static void readRarities(JsonObject root, Map<String, Look> out, java.util.Set<String> prism) {
         for (JsonElement e : root.getAsJsonArray("rarities")) {
             JsonObject o = e.getAsJsonObject();
             String id = o.get("id").getAsString();
             String name = o.has("name") ? o.get("name").getAsString() : "rarity.codextooltips." + id;
             out.put(id, new Look(id, Component.translatable(name), color(o.get("color").getAsString()), o.has("frame") ? o.get("frame").getAsInt() : 0));
+            if (o.has("prism") && o.get("prism").getAsBoolean()) prism.add(id);
+            else prism.remove(id);
         }
     }
 
@@ -151,6 +160,8 @@ public final class CodexData extends SimplePreparableReloadListener<CodexData.Lo
     @Override
     protected void apply(Loaded data, ResourceManager rm, ProfilerFiller profiler) {
         rarities = data.rarities();
+        prism = data.prism();
+        ItemMask.clear();
         Map<Item, Info> m = new HashMap<>();
         int missing = 0;
         for (Map.Entry<ResourceLocation, RawInfo> en : data.items().entrySet()) {

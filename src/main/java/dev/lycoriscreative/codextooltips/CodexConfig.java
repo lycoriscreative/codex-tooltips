@@ -20,6 +20,14 @@ public final class CodexConfig {
     public static final ForgeConfigSpec.BooleanValue RANK;
     public static final ForgeConfigSpec.BooleanValue ANIMATIONS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> VANILLA_MODS;
+    public static final ForgeConfigSpec.BooleanValue SLOT_BORDERS;
+    public static final ForgeConfigSpec.BooleanValue SLOT_GEMS;
+    public static final ForgeConfigSpec.EnumValue<RankMode> SLOT_RANK;
+
+    /** Qué ranuras muestran el rango. */
+    public enum RankMode {
+        ALL, GEAR, NONE
+    }
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -35,7 +43,12 @@ public final class CodexConfig {
         DURABILITY = b.comment("Durability line on the right edge").define("durability", true);
         ENCHANTMENTS = b.comment("Always list every enchantment with its level").define("enchantments", true);
         RANK = b.comment("Show the rank from the pack's data, when it has one").define("rank", true);
-        ANIMATIONS = b.comment("Shine and bouncing arrows").define("animations", true);
+        ANIMATIONS = b.comment("Shine, sparkles and bouncing arrows, in tooltips and slots").define("animations", true);
+        b.pop();
+        b.comment("Inventory slots").push("slots");
+        SLOT_BORDERS = b.comment("Paint inventory slots by the rarity of their item (common items and blocks without data stay vanilla)").define("borders", true);
+        SLOT_GEMS = b.comment("A dot per gem socket in the top left corner").define("gems", true);
+        SLOT_RANK = b.comment("Show the rank in the slot: ALL, GEAR (weapons, armor, tools) or NONE").defineEnum("rank", RankMode.GEAR);
         b.pop();
         SPEC = b.build();
     }

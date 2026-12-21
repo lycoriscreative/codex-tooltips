@@ -40,6 +40,11 @@ public interface Integration {
         return List.of();
     }
 
+    /** Ranuras de gemas para dibujar en la ranura del inventario: {total, llenas}. null = no opina. Debe ser rápido. */
+    default int[] socketCount(ItemStack stack) {
+        return null;
+    }
+
     /** Líneas del tooltip que no se muestran (marcadores internos de otros mods). */
     default boolean hideLine(String text) {
         return false;
