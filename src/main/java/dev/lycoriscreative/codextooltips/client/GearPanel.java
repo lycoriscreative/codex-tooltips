@@ -58,6 +58,11 @@ public class GearPanel implements ClientTooltipComponent {
     /** Ancho reservado a la derecha para la línea de durabilidad. */
     static final int DUR_W = 7;
 
+    /** Medidas del encabezado, iguales a la vista previa aprobada. */
+    static final float BANNER_SCALE = 0.62F;
+    static final int BANNER_H = 12;
+    static final int NAME_LINE = 18;
+
     private static final UUID BASE_DAMAGE = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
     private static final UUID BASE_SPEED = UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3");
     private static final Pattern DIGIT = Pattern.compile("\\d");
@@ -338,12 +343,12 @@ public class GearPanel implements ClientTooltipComponent {
         this.leftWidth = Math.max(Math.max(widest, bigW), 120);
         int bodyW = Math.max(this.leftWidth + (this.rightCol ? 10 + GEM_COL : 0), loreW) + DUR_W;
         int headW = Math.max(Math.max((int) (nameW * this.nameScale) + 16, chipsW + 8), this.font.width(this.subtitle) + 8);
-        if (this.banner != null) headW = Math.max(headW, (int) (this.font.width(this.banner) * 0.6F) + 30);
+        if (this.banner != null) headW = Math.max(headW, (int) (this.font.width(this.banner) * BANNER_SCALE) + 30);
         this.width = PAD * 2 + Math.max(bodyW, headW);
 
         int hh = PAD;
-        if (this.banner != null) hh += 10;
-        hh += 13 + 9;
+        if (this.banner != null) hh += BANNER_H + 1;
+        hh += NAME_LINE + 9;
         if (!this.chips.isEmpty()) hh += 14;
         this.headerHeight = hh + 6;
 
@@ -365,7 +370,7 @@ public class GearPanel implements ClientTooltipComponent {
         if (this.compact) {
             int gemsW = this.gems.size() * 18;
             this.compactWidth = PAD * 2 + Math.max(Math.max((int) (nameW * this.nameScale), bigW), Math.max(gemsW, this.font.width(this.subtitle)));
-            this.fullHeight = PAD + (this.banner != null ? 10 : 0) + 13 + 9 + (this.big.isEmpty() ? 0 : 26) + (this.gems.isEmpty() ? 0 : 18) + PAD - 2;
+            this.fullHeight = PAD + (this.banner != null ? BANNER_H + 1 : 0) + NAME_LINE + 9 + (this.big.isEmpty() ? 0 : 26) + (this.gems.isEmpty() ? 0 : 18) + PAD - 2;
             this.visibleHeight = this.fullHeight;
         }
         else {
@@ -517,11 +522,11 @@ public class GearPanel implements ClientTooltipComponent {
     }
 
     private void drawBanner(GuiGraphics gfx, int cx, int y, int color) {
-        float s = 0.6F;
+        float s = BANNER_SCALE;
         int tw = this.font.width(this.banner);
         int bw = (int) (tw * s) + 20;
         gfx.fill(cx - bw / 2, y, cx + bw / 2, y + 1, 0xFF000000 | color);
-        gfx.fill(cx - bw / 2, y + 8, cx + bw / 2, y + 9, 0xFF000000 | color);
+        gfx.fill(cx - bw / 2, y + BANNER_H - 1, cx + bw / 2, y + BANNER_H, 0xFF000000 | color);
         gfx.pose().pushPose();
         gfx.pose().translate(cx - tw * s / 2F, y + 2, 0);
         gfx.pose().scale(s, s, 1);
@@ -550,10 +555,10 @@ public class GearPanel implements ClientTooltipComponent {
         int cx = x0 + w / 2;
         if (this.banner != null) {
             this.drawBanner(gfx, cx, y, color);
-            y += 10;
+            y += BANNER_H + 1;
         }
         this.drawName(gfx, cx, y, color, true);
-        y += 13;
+        y += NAME_LINE;
         this.center(gfx, this.subtitle, cx, y, 0xFF8F8F8F);
         y += 9;
         if (!this.chips.isEmpty()) {
@@ -591,7 +596,7 @@ public class GearPanel implements ClientTooltipComponent {
         gfx.pose().pushPose();
         gfx.pose().translate(bx, y + 6, 0);
         gfx.pose().scale(2F, 2F, 1);
-        gfx.drawString(this.font, val, 0, 0, 0xFF000000 | b.color(), true);
+        gfx.drawString(this.font, val, 0, 0, 0xFF000000 | b.color(), false);
         gfx.pose().popPose();
         int vw = this.font.width(val) * 2;
         int extra = 0;
@@ -701,10 +706,10 @@ public class GearPanel implements ClientTooltipComponent {
         int y = y0 + PAD;
         if (this.banner != null) {
             this.drawBanner(gfx, cx, y, color);
-            y += 10;
+            y += BANNER_H + 1;
         }
         this.drawName(gfx, cx, y, color, false);
-        y += 13;
+        y += NAME_LINE;
         this.center(gfx, this.subtitle, cx, y, 0xFF8F8F8F);
         y += 9;
         if (!this.big.isEmpty()) {

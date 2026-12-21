@@ -93,10 +93,10 @@ public class ItemPanel implements ClientTooltipComponent {
             this.rows.remove(this.rows.size() - 1);
 
         int headW = Math.max(this.font.width(this.name) + 16, this.subtitle == null ? 0 : this.font.width(this.subtitle) + 16);
-        if (this.banner != null) headW = Math.max(headW, (int) (this.font.width(this.banner) * 0.6F) + 30);
+        if (this.banner != null) headW = Math.max(headW, (int) (this.font.width(this.banner) * GearPanel.BANNER_SCALE) + 30);
         this.width = PAD * 2 + Math.max(Math.max(headW, widest), 100);
 
-        int h = PAD + (this.banner != null ? 10 : 0) + 13 + (this.subtitle != null ? 9 : 0);
+        int h = PAD + (this.banner != null ? GearPanel.BANNER_H + 1 : 0) + GearPanel.NAME_LINE + (this.subtitle != null ? 9 : 0);
         if (!this.rows.isEmpty()) h += 6 + this.rowsHeight();
         this.fullHeight = h + PAD;
         this.visibleHeight = Math.min(this.fullHeight, Math.max(60, CodexTooltip.maxHeight()));
@@ -152,19 +152,19 @@ public class ItemPanel implements ClientTooltipComponent {
         int y = y0 + PAD - off;
         if (this.banner != null) {
             int tw = font.width(this.banner);
-            int bw = (int) (tw * 0.6F) + 20;
+            int bw = (int) (tw * GearPanel.BANNER_SCALE) + 20;
             gfx.fill(cx - bw / 2, y, cx + bw / 2, y + 1, 0xFF000000 | color);
-            gfx.fill(cx - bw / 2, y + 8, cx + bw / 2, y + 9, 0xFF000000 | color);
+            gfx.fill(cx - bw / 2, y + GearPanel.BANNER_H - 1, cx + bw / 2, y + GearPanel.BANNER_H, 0xFF000000 | color);
             gfx.pose().pushPose();
-            gfx.pose().translate(cx - tw * 0.6F / 2F, y + 2, 0);
-            gfx.pose().scale(0.6F, 0.6F, 1);
+            gfx.pose().translate(cx - tw * GearPanel.BANNER_SCALE / 2F, y + 2, 0);
+            gfx.pose().scale(GearPanel.BANNER_SCALE, GearPanel.BANNER_SCALE, 1);
             gfx.drawString(font, this.banner, 0, 0, 0xFF000000 | Frame.lighten(color, 0.55F), false);
             gfx.pose().popPose();
-            y += 10;
+            y += GearPanel.BANNER_H + 1;
         }
         int nameColor = this.tier <= 0 ? 0xFFFFFFFF : 0xFF000000 | Frame.lighten(color, 0.45F);
         gfx.drawString(font, this.name, cx - font.width(this.name) / 2, y + 1, nameColor, false);
-        y += 13;
+        y += GearPanel.NAME_LINE;
         if (this.subtitle != null) {
             gfx.drawString(font, this.subtitle, cx - font.width(this.subtitle) / 2, y, 0xFF8F8F8F, false);
             y += 9;
