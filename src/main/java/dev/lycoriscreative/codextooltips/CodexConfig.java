@@ -37,7 +37,7 @@ public final class CodexConfig {
         b.comment("What gets the Codex tooltip").push("items");
         GEAR = b.comment("Weapons, armor, tools and shields").define("gear", true);
         OTHER_ITEMS = b.comment("Other items listed in a pack's codex/items.json").define("otherItems", true);
-        ALL_ITEMS = b.comment("Every other item too, using its vanilla rarity when no data file lists it").define("allItems", false);
+        ALL_ITEMS = b.comment("Every other item too, using its vanilla rarity when no data file lists it").define("allItems", true);
         VANILLA_MODS = b.comment("Mod ids whose items always keep the vanilla tooltip").defineListAllowEmpty("vanillaMods", List.of(), o -> o instanceof String);
         b.pop();
         b.comment("Layout").push("layout");

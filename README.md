@@ -21,7 +21,7 @@ All keys can be changed in Options › Controls › Codex Tooltips. The on-scree
 ## What gets the Codex tooltip
 
 - **Gear** (weapons, armor, tools, shields): always, with big numbers, gems and durability.
-- **Other items**: when a data file gives them a rarity, or every item if `allItems = true` in `config/codextooltips-client.toml`.
+- **Other items**: every item; one that no data file lists uses its vanilla rarity (`allItems` in `config/codextooltips-client.toml`, on by default).
 - Items from mods listed in `vanillaMods` keep the vanilla tooltip.
 - If another mod draws an image in the tooltip (a backpack's contents, a map), that tooltip is left alone.
 
