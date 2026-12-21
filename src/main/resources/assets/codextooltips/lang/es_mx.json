@@ -47,5 +47,11 @@
     "codextooltips.locked": "Bloqueada: pide rango %s, tienes %s",
     "codextooltips.locked_detail": "No hace daño, no da atributos y sus habilidades no se activan.",
     "codextooltips.spell": "HECHIZO",
-    "codextooltips.weapon_type": "TIPO"
+    "codextooltips.weapon_type": "TIPO",
+    "codextooltips.ability.active": "ACTIVA",
+    "codextooltips.ability.passive": "PASIVA",
+    "codextooltips.ability.set": "SET",
+    "codextooltips.ability.ability": "HABILIDAD",
+    "codextooltips.ability.right_click": "CLIC DER",
+    "codextooltips.ability.left_click": "CLIC IZQ"
 }

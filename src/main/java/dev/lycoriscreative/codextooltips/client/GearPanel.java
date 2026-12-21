@@ -25,6 +25,7 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -199,6 +200,7 @@ public class GearPanel implements ClientTooltipComponent {
 
         List<String> otherText = new ArrayList<>();
         List<Integer> otherColor = new ArrayList<>();
+        List<String> otherKey = new ArrayList<>();
         boolean infiniteDamage = false, infiniteArmor = false;
         String dmgName = I18n.get(Attributes.ATTACK_DAMAGE.getDescriptionId()), armorName = I18n.get(Attributes.ARMOR.getDescriptionId());
         for (int i = 1; i < lines.size(); i++) {
@@ -235,8 +237,9 @@ public class GearPanel implements ClientTooltipComponent {
             }
             otherText.add(trimmed);
             otherColor.add(firstColor(t, 0xD6D6D6));
+            otherKey.add(langKey(t));
         }
-        this.otherLines(otherText, otherColor);
+        lore.addAll(this.otherLines(otherText, otherColor, otherKey));
         if (!lore.isEmpty()) s.lore = String.join(" ", lore);
         if (infiniteDamage || infiniteArmor) {
             for (int i = 0; i < this.bigLabel.size(); i++) {
@@ -330,12 +333,26 @@ public class GearPanel implements ClientTooltipComponent {
      * Las líneas que quedan, de otros mods. Un hechizo imbuido (Iron's Spells: "Hechizo imbuido:", "[Nombre 5]",
      * la descripción y sus datos en color) se pasa a una caja de habilidad como en la lámina.
      */
-    private void otherLines(List<String> text, List<Integer> color) {
+    private List<String> otherLines(List<String> text0, List<Integer> color0, List<String> keys0) {
+        // una línea con saltos ("Golpe de sol\nCon la mano vacía…") se parte, con la misma clave y color
+        List<String> text = new ArrayList<>();
+        List<Integer> color = new ArrayList<>();
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < text0.size(); i++) {
+            for (String part : text0.get(i).split("\\R")) {
+                if (part.isBlank()) continue;
+                text.add(part.trim());
+                color.add(color0.get(i));
+                keys.add(keys0.get(i));
+            }
+        }
         int n = text.size();
+        List<Abilities.Line> rest = new ArrayList<>();
+        List<PanelArt.Ability> spells = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             boolean header = text.get(i).endsWith(":") && i + 1 < n && BRACKETS.matcher(text.get(i + 1)).matches();
             if (!header) {
-                this.row(lineGroup(text.get(i)), new PanelArt.Row(null, 0, text.get(i), color.get(i), null, false, false), ItemStack.EMPTY);
+                rest.add(new Abilities.Line(text.get(i), color.get(i), keys.get(i)));
                 continue;
             }
             var m = BRACKETS.matcher(text.get(i + 1));
@@ -350,9 +367,27 @@ public class GearPanel implements ClientTooltipComponent {
                 else data.add(text.get(j));
                 j++;
             }
-            this.spec.abilities.add(new PanelArt.Ability(I18n.get("codextooltips.spell"), null, name, 0x8FB4FF, String.join(" ", desc), String.join(" · ", data)));
+            spells.add(new PanelArt.Ability(I18n.get("codextooltips.spell"), null, name, 0x8FB4FF, String.join(" ", desc), String.join(" · ", data)));
             i = j - 1;
         }
+        // habilidades de otros mods (activas, pasivas, de set, efectos únicos) a su cuadro; el resto queda como filas
+        Abilities.Result r = Abilities.parse(rest, I18n::get);
+        for (Abilities.Line l : r.rows())
+            this.row(lineGroup(l.text()), new PanelArt.Row(null, 0, l.text(), l.color(), null, false, false), ItemStack.EMPTY);
+        this.spec.abilities.addAll(r.abilities());
+        this.spec.abilities.addAll(spells);
+        return r.lore();
+    }
+
+    /** Clave de idioma de la línea, si es traducible (sirve para juntar las líneas de una misma habilidad). */
+    private static String langKey(FormattedText t) {
+        if (!(t instanceof Component c)) return null;
+        if (c.getContents() instanceof TranslatableContents tc) return tc.getKey();
+        for (Component sib : c.getSiblings()) {
+            String k = langKey(sib);
+            if (k != null) return k;
+        }
+        return null;
     }
 
     private void addBig(String label, double raw, int color) {

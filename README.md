@@ -91,6 +91,13 @@ A value in `codex/icons.json` can point to an SVG file instead of a path: `"fire
 `assets/codextooltips/icons/fire.svg` (a resource pack can add or replace files there). Every filled `<path>` is
 used and scaled to fit; the icon takes the color of its stat, not the file's.
 
+### Abilities from other mods
+
+Lines that describe an ability ("Unique Effect: …", "Active ability:", "Right-click to …", "Press R to …", set bonuses, passives) are
+moved into their own box with a kind chip (active, passive, set, ability), the key or click that triggers it and the
+cooldown below. Lines with the same translation key stem (`….tooltip1`, `….tooltip2`) stay in the same box. Works with the
+English and Spanish texts.
+
 ### Color icons
 
 The built-in icons are color pixel art in the style of the gems: `"fire": "png:icons/fire.png"` loads a vertical strip
@@ -141,6 +148,13 @@ y se suben como textura. Las dos fuentes tienen licencia SIL Open Font License 1
 Un valor de `codex/icons.json` puede apuntar a un archivo SVG en vez de un path: `"fire": "svg:icons/fire.svg"`
 carga `assets/codextooltips/icons/fire.svg` (un resource pack puede agregar o reemplazar archivos ahí). Se usan
 todos los `<path>` rellenos, escalados para que entren; el ícono toma el color de su stat, no el del archivo.
+
+### Habilidades de otros mods
+
+Las líneas que describen una habilidad ("Efecto único: …", "Habilidad activa:", "Clic derecho para …", "Presiona R para …",
+bonos de set, pasivas) pasan a su propio cuadro con la etiqueta del tipo (activa, pasiva, set, habilidad), la tecla o
+el clic que la activa y la recarga abajo. Las líneas con la misma raíz de clave de idioma (`….tooltip1`, `….tooltip2`)
+quedan en el mismo cuadro. Funciona con los textos en inglés y en español.
 
 ### Íconos a color
 

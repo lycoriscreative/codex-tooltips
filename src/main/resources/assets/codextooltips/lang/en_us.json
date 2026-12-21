@@ -47,5 +47,11 @@
     "codextooltips.locked": "Locked: needs rank %s, you have %s",
     "codextooltips.locked_detail": "It deals no damage, gives no attributes and its abilities stay off.",
     "codextooltips.spell": "SPELL",
-    "codextooltips.weapon_type": "TYPE"
+    "codextooltips.weapon_type": "TYPE",
+    "codextooltips.ability.active": "ACTIVE",
+    "codextooltips.ability.passive": "PASSIVE",
+    "codextooltips.ability.set": "SET",
+    "codextooltips.ability.ability": "ABILITY",
+    "codextooltips.ability.right_click": "R-CLICK",
+    "codextooltips.ability.left_click": "L-CLICK"
 }
